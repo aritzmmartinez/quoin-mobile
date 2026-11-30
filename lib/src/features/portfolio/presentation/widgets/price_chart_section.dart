@@ -68,7 +68,7 @@ class _PriceChartSectionState extends State<PriceChartSection> {
 
     final shown = _scrub ?? window.last;
     final gain = _change(format, window.first.value, shown.value);
-    final averageCost = widget.averageCost;
+    final averageCost = format.hidden ? null : widget.averageCost;
     final ranges = _ranges;
 
     return Column(
@@ -107,7 +107,7 @@ class _PriceChartSectionState extends State<PriceChartSection> {
             _change(format, window.first.value, window.last.value).text,
           ),
           formatValue: price,
-          marks: _marks(l10n, format),
+          marks: format.hidden ? const [] : _marks(l10n, format),
           reference: averageCost == null
               ? null
               : ChartReference(

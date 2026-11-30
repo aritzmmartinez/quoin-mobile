@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
 
 class DisplayFigure extends StatelessWidget {
@@ -15,6 +16,7 @@ class DisplayFigure extends StatelessWidget {
       alignment: AlignmentDirectional.centerStart,
       child: Text(
         text,
+        semanticsLabel: spoken(context, text),
         maxLines: 1,
         softWrap: false,
         style: QuoinType.of(context).display.copyWith(color: color),

@@ -119,14 +119,17 @@ class SaleSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: QuoinSpace.card),
-          Text(
-            [
-              if (!sale.fees.isZero)
-                l10n.saleFeesIncluded(format.money(sale.fees)),
-              l10n.saleCostBasis,
-            ].join(' '),
-            style: type.secondary.copyWith(color: c.muted),
-          ),
+          switch ([
+            if (!sale.fees.isZero)
+              l10n.saleFeesIncluded(format.money(sale.fees)),
+            l10n.saleCostBasis,
+          ].join(' ')) {
+            final note => Text(
+              note,
+              semanticsLabel: spoken(context, note),
+              style: type.secondary.copyWith(color: c.muted),
+            ),
+          },
           if (onOpenInstrument case final open?) ...[
             const SizedBox(height: QuoinSpace.section),
             OutlinedButton(

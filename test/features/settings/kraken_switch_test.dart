@@ -37,6 +37,16 @@ class _Settings implements SettingsRepository {
     saved.add(on);
     return const Ok(null);
   }
+
+  @override
+  Future<Result<void>> setAmountsHidden(bool on) => throw UnimplementedError();
+
+  @override
+  Future<Result<void>> setAppLock(bool on) => throw UnimplementedError();
+
+  @override
+  Future<Result<void>> setLockDelay(LockDelay delay) =>
+      throw UnimplementedError();
 }
 
 class _Kraken implements KrakenRepository {

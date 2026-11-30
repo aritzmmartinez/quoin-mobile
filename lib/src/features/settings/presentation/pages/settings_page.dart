@@ -10,8 +10,10 @@ import 'package:quoin/src/core/l10n/residence_name.dart';
 import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
+import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 import 'package:quoin/src/features/settings/presentation/widgets/kraken_prices_sheet.dart';
+import 'package:quoin/src/features/settings/presentation/widgets/privacy_sheet.dart';
 import 'package:quoin/src/features/settings/presentation/widgets/residence_sheet.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_settings_section.dart';
 import 'package:quoin/src/ui/molecules/settings_row.dart';
@@ -30,6 +32,11 @@ class SettingsPage extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     final version = ref.watch(appVersionProvider).value;
     final kraken = ref.watch(krakenPricesProvider);
+    final privacy = privacySummary(
+      l10n,
+      hidden: ref.watch(amountsHiddenProvider),
+      lock: ref.watch(appLockSettingsProvider),
+    );
     final residence = switch (ref.watch(residenceProvider).value) {
       Ok(:final value) => value,
       Err() || null => null,
@@ -86,6 +93,12 @@ class SettingsPage extends ConsumerWidget {
                   ref.read(themeModeProvider.notifier).set(mode),
                 ),
               ),
+            ),
+            SettingsRow(
+              icon: QuoinIcons.privacy,
+              label: l10n.settingsPrivacy,
+              value: privacy,
+              onTap: () => openPrivacy(context),
             ),
           ],
         ),

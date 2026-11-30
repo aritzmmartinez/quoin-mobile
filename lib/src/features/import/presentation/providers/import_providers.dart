@@ -10,6 +10,7 @@ import 'package:quoin/src/features/import/domain/usecases/ensure_rates.dart';
 import 'package:quoin/src/features/import/domain/usecases/pick_import_file.dart';
 import 'package:quoin/src/features/import/domain/usecases/plan_import.dart';
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
+import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 
 final importRepositoryProvider = Provider<ImportRepository>(
   (ref) => throw UnimplementedError('importRepositoryProvider not bound'),
@@ -53,7 +54,9 @@ class ImportFlow extends Notifier<ImportState> {
   ImportState build() => const ImportState(ImportStage.select);
 
   Future<void> pick() async {
-    final result = await ref.read(pickImportFileProvider)();
+    final result = await ref
+        .read(lockProvider.notifier)
+        .ownActivity(ref.read(pickImportFileProvider).call);
     if (!ref.mounted) return;
     switch (result) {
       case Ok(value: null):

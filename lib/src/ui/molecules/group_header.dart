@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 
 class GroupHeader extends StatelessWidget {
   const GroupHeader({super.key, required this.label, this.total, this.action});
@@ -19,7 +20,7 @@ class GroupHeader extends StatelessWidget {
     final total = this.total;
     final heading = Semantics(
       header: true,
-      label: total == null ? label : '$label, $total',
+      label: total == null ? label : spoken(context, '$label, $total'),
       excludeSemantics: true,
       child: Row(
         spacing: QuoinSpace.s,

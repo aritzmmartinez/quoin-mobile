@@ -155,6 +155,7 @@ class InstrumentPage extends ConsumerWidget {
                   final gain => Text.rich(
                     TextSpan(
                       text: gain.text,
+                      semanticsLabel: spoken(context, gain.text),
                       style: type.secondary.mono.copyWith(
                         color: switch (gain.sign) {
                           > 0 => c.positive,

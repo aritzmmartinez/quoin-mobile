@@ -114,6 +114,51 @@ void main() {
     }
   });
 
+  group('with amounts hidden', () {
+    const hidden = QuoinFormat('es', hidden: true);
+    const mark = QuoinFormat.hiddenMark;
+
+    test('amounts and quantities are the mark, whatever their length', () {
+      expect(hidden.money(Money.parse('1234567.89')), mark);
+      expect(hidden.money(Money.parse('3')), mark);
+      expect(hidden.money(Money.parse('0.004'), floorNonZero: true), mark);
+      expect(hidden.quantity(Dec.parse('12.5')), mark);
+    });
+
+    test('a signed amount keeps its sign for the colour, not in the text', () {
+      expect(hidden.signedMoney(Money.parse('-12.3')), (text: mark, sign: -1));
+      expect(hidden.signedMoney(Money.parse('4')), (text: mark, sign: 1));
+      expect(
+        hidden.gainLine(Money.parse('-50'), Dec.parse('-0.125')).text,
+        intl('$mark _12,5~%'),
+        reason: 'no «·» beside the dots',
+      );
+    });
+
+    test('prices and percentages stay, as they are public or relative', () {
+      expect(
+        hidden.price(Money.parse('43000')),
+        es.price(Money.parse('43000')),
+      );
+      expect(hidden.price(Money.parse('0.00123')), intl('0,00123~€'));
+      expect(
+        hidden.signedPrice(Money.parse('-1.5')).text,
+        es.signedPrice(Money.parse('-1.5')).text,
+      );
+      expect(hidden.percent(Dec.parse('0.25')), intl('25,0~%'));
+    });
+
+    test('plain never hides, for figures that are not the user\'s', () {
+      expect(hidden.plain.money(Money.parse('1500')), intl('1500,00~€'));
+      expect(es.plain, same(es));
+    });
+
+    test('shown, nothing changes', () {
+      expect(es.hidden, isFalse);
+      expect(es.money(Money.parse('12')), intl('12,00~€'));
+    });
+  });
+
   test('a date is the day in the given zone, not the device one', () async {
     await initializeDateFormatting();
     final lateNight = DateTime.utc(2026, 3, 1, 23, 30);
