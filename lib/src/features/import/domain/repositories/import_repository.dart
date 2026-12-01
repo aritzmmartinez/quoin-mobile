@@ -8,9 +8,9 @@ abstract interface class ImportRepository {
 
   Future<Result<IngestContext>> context();
 
-  Future<Result<Set<(String, String)>>> existing(List<LedgerEvent> events);
+  Future<Result<StoredRows>> stored(List<LedgerEvent> events);
 
-  Future<Result<Set<(String, String)>>> commit(MappedBatch batch);
+  Future<Result<StoredRows>> commit(MappedBatch batch);
 
   ImportFile sampleFile(DateTime now);
 }

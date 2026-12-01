@@ -66,7 +66,7 @@ class PlanImport {
       }
     }
 
-    switch (await _repository.existing(batch.events)) {
+    switch (await _repository.stored(batch.events)) {
       case Ok(:final value):
         return Ok(
           ImportPreview(
@@ -87,12 +87,12 @@ class PlanImport {
     try {
       return Ok(planIngest(broker, csv, context));
     } on IngestRejection catch (rejection) {
-      return Err(rejectionFailure(rejection));
+      return Err(rejectionFailure(rejection, context.zone));
     }
   }
 }
 
-ImportFailure rejectionFailure(IngestRejection rejection) =>
+ImportFailure rejectionFailure(IngestRejection rejection, String zone) =>
     switch (rejection) {
       CsvFileError(reason: FileErrorReason.invalidEncoding) =>
         const InvalidEncodingFailure(),
@@ -106,8 +106,19 @@ ImportFailure rejectionFailure(IngestRejection rejection) =>
         reason: reason.code,
       ),
       KrakenLegacyExport() => const KrakenLegacyExportFailure(),
-      KrakenBalanceMismatch(:final asset, :final wallet, :final date) =>
-        KrakenBalanceMismatchFailure(asset: asset, wallet: wallet, date: date),
+      KrakenBalanceMismatch(
+        :final asset,
+        :final wallet,
+        :final at,
+        :final date,
+      ) =>
+        KrakenBalanceMismatchFailure(
+          asset: asset,
+          wallet: wallet,
+          at: at,
+          date: date,
+          zone: zone,
+        ),
       InvalidLedgerEvent(:final date, :final type, :final currency) =>
         InvalidLedgerEventFailure(day: date, type: type, currency: currency),
     };

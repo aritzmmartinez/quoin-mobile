@@ -1,25 +1,23 @@
 import 'package:quoin_core/src/sync/hlc.dart';
 
-/// The sync format version this port reads and writes, as Quoin's `exchange.ts`.
-const syncSchemaVersion = 1;
-
-/// The only entity a tombstone buries.
+const syncSchemaVersion = 2;
 const targetEntity = 'PortfolioTarget';
 
-/// A file whose `schemaVersion` this version does not read.
 class UnsupportedSchemaVersion implements Exception {
   const UnsupportedSchemaVersion(this.found);
 
   final Object? found;
 
+  bool get readerBehind => found is int && (found! as int) > syncSchemaVersion;
+
   @override
   String toString() =>
       'This file is sync format version $found; this version of Quoin reads '
-      'version $syncSchemaVersion only.';
+      'version $syncSchemaVersion only. ${readerBehind ? 'Update this Quoin to '
+          'read it.' : 'Update the Quoin or the app that exported it, and '
+          'export it again.'}';
 }
 
-/// A file or state that breaks the format: a missing or mistyped field, or a
-/// rule across rows (a duplicated key, a swap with one leg...).
 class InvalidExchange implements Exception {
   const InvalidExchange(this.issue);
 
@@ -29,7 +27,6 @@ class InvalidExchange implements Exception {
   String toString() => 'InvalidExchange: $issue';
 }
 
-/// A file exported by this same database.
 class SameDevice implements Exception {
   const SameDevice(this.deviceId);
 
@@ -37,15 +34,12 @@ class SameDevice implements Exception {
 
   @override
   String toString() =>
-      'The file was exported by this same database ($deviceId). A copied '
-      'database file keeps its device id; it cannot sync with its own copy.';
+      'The file was exported by this same installation ($deviceId): import '
+      'one exported on another device.';
 }
 
-/// The key a ledger row merges on, `source::externalId`.
 String ledgerKey(String source, String externalId) => '$source::$externalId';
 
-/// A ledger row as the exchange carries it: every amount keeps its text and
-/// `ts` the text it was written with (compared as an instant, never as text).
 final class LedgerRecord {
   const LedgerRecord({
     required this.source,
@@ -71,6 +65,7 @@ final class LedgerRecord {
     this.funding = 'CASH',
     required this.account,
     this.note,
+    this.hlc,
   });
 
   factory LedgerRecord.fromJson(Object? raw, [String path = 'ledger']) {
@@ -99,6 +94,7 @@ final class LedgerRecord {
       funding: f.oneOf('funding', const ['CASH', 'IN_KIND'], orElse: 'CASH'),
       account: f.string('account'),
       note: f.text('note'),
+      hlc: f.mark('hlc'),
     );
   }
 
@@ -125,6 +121,7 @@ final class LedgerRecord {
   final String funding;
   final String account;
   final String? note;
+  final String? hlc;
 
   String get key => ledgerKey(source, externalId);
 
@@ -152,6 +149,7 @@ final class LedgerRecord {
         'funding': funding,
         'account': account,
         'note': note,
+        'hlc': hlc,
       };
 }
 
@@ -164,7 +162,6 @@ const _ledgerTypes = [
   'INTEREST',
 ];
 
-/// An instrument with each hand-set field's mark; the exposure pair shares one.
 final class InstrumentRecord {
   const InstrumentRecord({
     required this.id,
@@ -240,7 +237,6 @@ final class InstrumentRecord {
       };
 }
 
-/// One version of the savings plan with its lines.
 final class TargetRecord {
   const TargetRecord({
     required this.id,
@@ -298,7 +294,6 @@ final class TargetLine {
       {'instrumentId': instrumentId, 'monthlyAmount': monthlyAmount};
 }
 
-/// A deleted target version, kept so a merge does not bring it back.
 final class Tombstone {
   const Tombstone({required this.key, required this.hlc});
 
@@ -316,7 +311,6 @@ final class Tombstone {
   Map<String, Object?> toJson() => {'entity': entity, 'key': key, 'hlc': hlc};
 }
 
-/// A fund's composition as one block, the unit sync merges.
 final class HoldingsBlock {
   const HoldingsBlock({
     required this.instrumentId,
@@ -385,7 +379,6 @@ final class HoldingLine {
 
 const _identityKinds = ['ISIN', 'TICKER'];
 
-/// A cached resolution of a published identity to a canonical id.
 final class IdentityRecord {
   const IdentityRecord({
     required this.identity,
@@ -447,7 +440,6 @@ final class SettingsRecord {
       {'residence': residence, 'residenceHlc': residenceHlc};
 }
 
-/// A device merged from, and the newest mark of it whose effect was seen.
 final class Peer {
   const Peer({required this.deviceId, required this.seen});
 
@@ -463,7 +455,6 @@ final class Peer {
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'seen': seen};
 }
 
-/// One device's user state, what merge reads on each side.
 class SyncState {
   const SyncState({
     required this.deviceId,
@@ -515,12 +506,7 @@ class SyncState {
       };
 }
 
-/// A device's state as a file or a request body: its state plus the mark it
-/// was exported at.
 final class Exchange extends SyncState {
-  /// [state] exported at [exportHlc], read back through [parseExchange], so
-  /// an export this side writes is refused here exactly as the other side
-  /// would refuse it.
   factory Exchange.of(
     SyncState state, {
     String? deviceName,
@@ -561,8 +547,6 @@ final class Exchange extends SyncState {
       };
 }
 
-/// Reads a decoded JSON exchange: the version first, then every field strictly
-/// typed (unknown keys are ignored, as zod does), then the rules across rows.
 Exchange parseExchange(Object? raw) {
   final version = raw is Map && raw.containsKey('schemaVersion')
       ? raw['schemaVersion']
@@ -579,7 +563,6 @@ Exchange parseExchange(Object? raw) {
   );
 }
 
-/// Refuses an [incoming] file this same database exported.
 void refuseOwnExport(SyncState local, Exchange incoming) {
   if (incoming.deviceId == local.deviceId) throw SameDevice(local.deviceId);
 }
@@ -617,7 +600,6 @@ Exchange _checked(Exchange file) {
   return file;
 }
 
-// zod 4.6.7 `z.iso.date()` and `z.iso.datetime({ offset: true })`, verbatim.
 const _date = r'(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00'
     r'|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])'
     r'|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))';
@@ -627,15 +609,10 @@ final _isoInstant = RegExp(
   '(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))\$',
 );
 
-/// Whether [value] is an ISO day as the exchange writes it (`YYYY-MM-DD`).
 bool isIsoDay(String value) => _isoDay.hasMatch(value);
 
-/// Whether [value] is an ISO instant with seconds and a zone, as the exchange
-/// writes it. Only then is it handed to [DateTime.parse].
 bool isIsoInstant(String value) => _isoInstant.hasMatch(value);
 
-/// The fields of one JSON object, read with zod's rules: an absent key takes
-/// its default, `null` is a value (and only nullable fields accept it).
 final class _Fields {
   _Fields(Object? raw, this.path)
       : _map = raw is Map<String, Object?>

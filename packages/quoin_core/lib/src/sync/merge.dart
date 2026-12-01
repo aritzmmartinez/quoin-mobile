@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:quoin_core/src/domain/ledger.dart';
+import 'package:quoin_core/src/domain/ledger_rewrites.dart';
 import 'package:quoin_core/src/sort.dart';
 import 'package:quoin_core/src/sync/exchange.dart';
 import 'package:quoin_core/src/sync/hlc.dart';
@@ -107,14 +108,25 @@ final class HoldingsConflict extends Conflict {
 }
 
 final class LedgerConflict {
-  const LedgerConflict({required this.key, required this.fields});
+  const LedgerConflict({
+    required this.key,
+    required this.operation,
+    required this.fields,
+  });
 
   final String key;
+  final String operation;
   final List<String> fields;
 
-  Map<String, Object?> toJson() =>
-      {'kind': 'ledger', 'key': key, 'fields': fields};
+  Map<String, Object?> toJson() => {
+        'kind': 'ledger',
+        'key': key,
+        'operation': operation,
+        'fields': fields,
+      };
 }
+
+String ledgerConflictKey(String operation) => '$_ledgerPrefix$operation';
 
 enum Resolution { keep, take }
 
@@ -181,6 +193,17 @@ final class TombstoneRestamp extends Restamp {
   Map<String, Object?> toJson() => {'kind': 'tombstone', 'key': key};
 }
 
+final class LedgerRestamp extends Restamp {
+  const LedgerRestamp(this.operation, this.keys);
+
+  final String operation;
+  final List<String> keys;
+
+  @override
+  Map<String, Object?> toJson() =>
+      {'kind': 'ledger', 'operation': operation, 'keys': keys};
+}
+
 final class ReissueRestamp extends Restamp {
   const ReissueRestamp(this.target);
 
@@ -198,6 +221,7 @@ String restampKey(Restamp restamp) => switch (restamp) {
       HoldingsRestamp(:final instrumentId) => 'holdings:$instrumentId',
       TombstoneRestamp(:final key) => 'tombstone:$key',
       ReissueRestamp(:final target) => 'reissue:${target.id}',
+      LedgerRestamp(:final operation) => ledgerConflictKey(operation),
     };
 
 sealed class Effect {
@@ -242,10 +266,20 @@ class InstrumentUpdate {
   Map<String, Object?> toJson() => {'id': id, 'patch': patch};
 }
 
+class LedgerRewriteEntry {
+  const LedgerRewriteEntry(this.key, this.patch);
+
+  final String key;
+  final LedgerPatch patch;
+
+  Map<String, Object?> toJson() => {'key': key, 'patch': patch};
+}
+
 class ApplyPlan {
   const ApplyPlan({
     this.ledgerInsert = const [],
-    this.markInKind = const [],
+    this.ledgerRewrite = const [],
+    this.ledgerReplace = const [],
     this.instrumentInsert = const [],
     this.instrumentUpdate = const [],
     this.targetInsert = const [],
@@ -259,7 +293,8 @@ class ApplyPlan {
   });
 
   final List<LedgerRecord> ledgerInsert;
-  final List<String> markInKind;
+  final List<LedgerRewriteEntry> ledgerRewrite;
+  final List<LedgerRecord> ledgerReplace;
   final List<InstrumentRecord> instrumentInsert;
   final List<InstrumentUpdate> instrumentUpdate;
   final List<TargetRecord> targetInsert;
@@ -273,7 +308,8 @@ class ApplyPlan {
 
   bool get changesData =>
       ledgerInsert.isNotEmpty ||
-      markInKind.isNotEmpty ||
+      ledgerRewrite.isNotEmpty ||
+      ledgerReplace.isNotEmpty ||
       instrumentInsert.isNotEmpty ||
       instrumentUpdate.isNotEmpty ||
       targetInsert.isNotEmpty ||
@@ -287,7 +323,8 @@ class ApplyPlan {
   Map<String, Object?> toJson() => {
         'ledger': {
           'insert': [for (final r in ledgerInsert) r.toJson()],
-          'markInKind': markInKind,
+          'rewrite': [for (final r in ledgerRewrite) r.toJson()],
+          'replace': [for (final r in ledgerReplace) r.toJson()],
         },
         'instruments': {
           'insert': [for (final r in instrumentInsert) r.toJson()],
@@ -318,7 +355,14 @@ class ApplyPlan {
     final targets = part('targets');
     return ApplyPlan(
       ledgerInsert: each(ledger['insert'], LedgerRecord.fromJson),
-      markInKind: keys(ledger['markInKind']),
+      ledgerRewrite: each(ledger['rewrite'], (raw) {
+        final row = raw! as Map<String, Object?>;
+        return LedgerRewriteEntry(
+          row['key']! as String,
+          (row['patch']! as Map<String, Object?>).cast<String, String>(),
+        );
+      }),
+      ledgerReplace: each(ledger['replace'], LedgerRecord.fromJson),
       instrumentInsert: each(instruments['insert'], InstrumentRecord.fromJson),
       instrumentUpdate: each(instruments['update'], (raw) {
         final row = raw! as Map<String, Object?>;
@@ -351,6 +395,12 @@ class ApplyPlan {
             TombstoneRestamp(key),
           {'kind': 'reissue', 'target': final Object target} =>
             ReissueRestamp(TargetRecord.fromJson(target)),
+          {
+            'kind': 'ledger',
+            'operation': final String operation,
+            'keys': final List<Object?> keys,
+          } =>
+            LedgerRestamp(operation, keys.cast<String>()),
           _ => throw FormatException('Not a restamp: $raw'),
         },
       ),
@@ -419,6 +469,12 @@ class _Conflicts {
     return resolution;
   }
 
+  Resolution? resolveOptional(String key) {
+    final resolution = _resolutions[key];
+    if (resolution != null) _used.add(key);
+    return resolution;
+  }
+
   void assertAllUsed() {
     final unused = [
       for (final key in _resolutions.keys)
@@ -448,7 +504,15 @@ MergePlan merge(
   final restamp = <Restamp>[];
   final effects = <Effect>[];
 
-  final ledger = _mergeLedger(local.ledger, incoming.ledger, effects);
+  final ledger = _mergeLedger(
+    local.ledger,
+    incoming.ledger,
+    me,
+    them,
+    conflicts,
+    restamp,
+    effects,
+  );
   final instruments = _mergeInstruments(
     local.instruments,
     incoming.instruments,
@@ -500,7 +564,8 @@ MergePlan merge(
   return MergePlan(
     apply: ApplyPlan(
       ledgerInsert: ledger.insert,
-      markInKind: ledger.markInKind,
+      ledgerRewrite: ledger.rewrite,
+      ledgerReplace: ledger.replace,
       instrumentInsert: instruments.insert,
       instrumentUpdate: instruments.update,
       targetInsert: targets.insert,
@@ -524,66 +589,166 @@ MergePlan merge(
   );
 }
 
-final _ledgerCompared = <(String, Object? Function(LedgerRecord))>[
-  ('type', (r) => r.type),
-  ('instrumentId', (r) => r.instrumentId),
-  ('quantity', (r) => r.quantity),
-  ('price', (r) => r.price),
-  ('grossAmount', (r) => r.grossAmount),
-  ('fees', (r) => r.fees),
-  ('taxWithheld', (r) => r.taxWithheld),
-  ('currency', (r) => r.currency),
-  ('fxSource', (r) => r.fxSource),
-  ('fxDate', (r) => r.fxDate),
-  ('fxRate', (r) => r.fxRate),
-  ('fxDirection', (r) => r.fxDirection),
-  ('originalAmount', (r) => r.originalAmount),
-  ('originalCurrency', (r) => r.originalCurrency),
-  ('valuationSource', (r) => r.valuationSource),
-  ('linkId', (r) => r.linkId),
-  ('linkKind', (r) => r.linkKind),
-  ('account', (r) => r.account),
-  ('note', (r) => r.note),
+const _ledgerCompared = [
+  'type',
+  'instrumentId',
+  'quantity',
+  'price',
+  'grossAmount',
+  'fees',
+  'taxWithheld',
+  'currency',
+  'fxSource',
+  'fxDate',
+  'fxRate',
+  'fxDirection',
+  'originalAmount',
+  'originalCurrency',
+  'valuationSource',
+  'linkId',
+  'linkKind',
+  'funding',
+  'account',
+  'note',
 ];
 
 typedef _LedgerMerge = ({
   List<LedgerRecord> insert,
-  List<String> markInKind,
+  List<LedgerRewriteEntry> rewrite,
+  List<LedgerRecord> replace,
   List<LedgerConflict> setAside,
 });
+
+typedef _LedgerPair = ({
+  LedgerRecord mine,
+  LedgerRecord theirs,
+  Reconciled reconciled,
+});
+
+Reconciled? _ledgerDifference(LedgerRecord mine, LedgerRecord theirs) {
+  final a = mine.toJson();
+  final b = theirs.toJson();
+  final tsDiffers = _instant(mine.ts) != _instant(theirs.ts);
+  if (!tsDiffers && _ledgerCompared.every((f) => a[f] == b[f])) return null;
+  final reconciled = reconcileLedgerRows(a, b, _ledgerCompared);
+  if (!tsDiffers) return reconciled;
+  return SetAsideFields([
+    'ts',
+    if (reconciled case SetAsideFields(:final fields)) ...fields,
+  ]);
+}
+
+String? _newestMark(Iterable<LedgerRecord> rows) {
+  String? newest;
+  for (final row in rows) {
+    if (row.hlc case final mark?
+        when newest == null || mark.compareTo(newest) > 0) {
+      newest = mark;
+    }
+  }
+  return newest;
+}
 
 _LedgerMerge _mergeLedger(
   List<LedgerRecord> local,
   List<LedgerRecord> incoming,
+  _Side me,
+  _Side them,
+  _Conflicts conflicts,
+  List<Restamp> restamp,
   List<Effect> effects,
 ) {
   final stored = {for (final row in local) row.key: row};
-  final markInKind = <String>[];
+  final rewrite = <LedgerRewriteEntry>[];
+  final replace = <LedgerRecord>[];
   final setAside = <LedgerConflict>[];
   final blockedLinks = <String>{};
 
-  for (final row in incoming) {
-    final mine = stored[row.key];
+  final localByOperation = <String, List<LedgerRecord>>{};
+  for (final row in local) {
+    (localByOperation[operationKeyOf(row.toJson())] ??= []).add(row);
+  }
+
+  final paired = <String, List<(LedgerRecord, LedgerRecord)>>{};
+  for (final theirs in incoming) {
+    final mine = stored[theirs.key];
     if (mine == null) continue;
-    final fields = [
-      for (final (name, read) in _ledgerCompared)
-        if (read(mine) != read(row)) name,
+    (paired[operationKeyOf(mine.toJson())] ??= []).add((mine, theirs));
+  }
+
+  for (final operation in paired.keys.toList()..sort(compareCodeUnits)) {
+    final pairs = paired[operation]!;
+    final diffs = <_LedgerPair>[
+      for (final (mine, theirs) in pairs)
+        if (_ledgerDifference(mine, theirs) case final reconciled?)
+          (mine: mine, theirs: theirs, reconciled: reconciled),
     ];
-    if (_instant(mine.ts) != _instant(row.ts)) fields.insert(0, 'ts');
-    if (fields.isNotEmpty) {
-      setAside.add(LedgerConflict(key: row.key, fields: fields));
-      for (final side in [row, mine]) {
+    if (diffs.isEmpty) continue;
+
+    final mineRows = localByOperation[operation] ?? const <LedgerRecord>[];
+    final decision = _decide(
+      me,
+      them,
+      _newestMark(mineRows),
+      _newestMark([for (final (_, theirs) in pairs) theirs]),
+    );
+    if (decision == _Decision.keep) continue;
+    if (decision == _Decision.take) {
+      replace.addAll([for (final d in diffs) d.theirs]);
+      continue;
+    }
+
+    if (diffs.every((d) => d.reconciled is Join)) {
+      for (final d in diffs) {
+        if (d.reconciled case Join(:final patch) when patch.isNotEmpty) {
+          rewrite.add(LedgerRewriteEntry(d.mine.key, patch));
+        }
+      }
+      continue;
+    }
+
+    final resolution = conflicts.resolveOptional(ledgerConflictKey(operation));
+    if (resolution != null) {
+      if (resolution == Resolution.take) {
+        replace.addAll([for (final d in diffs) d.theirs]);
+      }
+      restamp.add(
+        LedgerRestamp(
+          operation,
+          [for (final row in mineRows) row.key]..sort(compareCodeUnits),
+        ),
+      );
+      continue;
+    }
+    for (final d in diffs) {
+      setAside.add(
+        LedgerConflict(
+          key: d.mine.key,
+          operation: operation,
+          fields: switch (d.reconciled) {
+            SetAsideFields(:final fields) => fields,
+            Join() => const [],
+          },
+        ),
+      );
+      for (final side in [d.theirs, d.mine]) {
         if (side.linkId case final linkId?) {
           blockedLinks.add('${side.source}::$linkId');
         }
       }
-    } else if (mine.funding == 'CASH' && row.funding == 'IN_KIND') {
-      markInKind.add(row.key);
     }
   }
 
   final insert = <LedgerRecord>[];
   final since = <String, String>{};
+  void needRates(LedgerRecord row) {
+    if (row.currency == _baseCurrency) return;
+    final first = since[row.currency];
+    if (first == null || _instant(row.ts) < _instant(first)) {
+      since[row.currency] = row.ts;
+    }
+  }
+
   for (final row in incoming) {
     if (stored.containsKey(row.key)) continue;
     if (row.linkId case final linkId?
@@ -591,23 +756,18 @@ _LedgerMerge _mergeLedger(
       continue;
     }
     insert.add(row);
-    if (row.currency != _baseCurrency) {
-      final first = since[row.currency];
-      if (first == null || _instant(row.ts) < _instant(first)) {
-        since[row.currency] = row.ts;
-      }
-    }
+    needRates(row);
   }
+  replace.forEach(needRates);
   for (final MapEntry(key: currency, value: ts) in since.entries) {
     effects.add(RatesEffect(currency: currency, since: ts));
   }
 
+  int byKey(LedgerRecord a, LedgerRecord b) => compareCodeUnits(a.key, b.key);
   return (
-    insert: stableSorted(
-      insert,
-      (a, b) => compareCodeUnits(a.key, b.key),
-    ),
-    markInKind: [...markInKind]..sort(compareCodeUnits),
+    insert: stableSorted(insert, byKey),
+    rewrite: stableSorted(rewrite, (a, b) => compareCodeUnits(a.key, b.key)),
+    replace: stableSorted(replace, byKey),
     setAside: stableSorted(
       setAside,
       (a, b) => compareCodeUnits(a.key, b.key),
@@ -889,3 +1049,27 @@ List<Peer> _mergeSeen(_Side me, _Side them, String exportHlc) {
     (a, b) => compareCodeUnits(a.deviceId, b.deviceId),
   );
 }
+
+/// [resolutions] without the `ledger:` keys of operations no longer set
+/// aside: decided since by a mark, or the same on both sides. A choice made
+/// on a state that moved on is moot, and would otherwise fail the merge.
+Resolutions liveResolutions(
+  SyncState local,
+  Exchange incoming,
+  Resolutions resolutions,
+) {
+  if (!resolutions.keys.any((k) => k.startsWith(_ledgerPrefix))) {
+    return resolutions;
+  }
+  // The ledger is merged before, and apart from, every other resolution.
+  final apart = {
+    for (final c in merge(local, incoming).setAside)
+      ledgerConflictKey(c.operation),
+  };
+  return {
+    for (final MapEntry(:key, :value) in resolutions.entries)
+      if (!key.startsWith(_ledgerPrefix) || apart.contains(key)) key: value,
+  };
+}
+
+const _ledgerPrefix = 'ledger:';

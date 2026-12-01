@@ -267,15 +267,18 @@ class ImportReviewStep extends StatelessWidget {
       null => text,
     };
     final counts = preview.counts;
-    // Card payments are a count of their own, never a warning.
     final cards = batch.discarded[DiscardReason.cardSpending] ?? 0;
     final unsupported = batch.discarded[DiscardReason.unsupported] ?? 0;
     String typeOf(String type) => rowTypeLabel(l10n, preview.broker, type);
+    String? when(RowRef row) => switch (row.at) {
+      final at? => format.date(at, preview.zone),
+      null => row.date,
+    };
     List<String> sameOperation(List<(String?, String?)> rows) => [
       for (final (day, kind) in rows)
         [
           l10n.importSameOperation(kind == null ? '' : typeOf(kind)),
-          if (day != null) date(day),
+          ?day,
         ].join(' · '),
     ];
     List<Widget> detailRows(
@@ -296,7 +299,7 @@ class ImportReviewStep extends StatelessWidget {
               l10n.importUnpriced(ids.join(', ')),
           ],
           others: sameOperation([
-            for (final other in detail.rows) (other.date, other.type),
+            for (final other in detail.rows) (date(other.date), other.type),
           ]),
         ),
     ];
@@ -383,6 +386,12 @@ class ImportReviewStep extends StatelessWidget {
                 '${counts.completed}',
                 note: l10n.importCompletedHelp,
               ),
+            if (counts.corrected > 0)
+              CountEntry(
+                l10n.importCorrected,
+                '${counts.corrected}',
+                note: l10n.importCorrectedHelp,
+              ),
             CountEntry(
               l10n.importExisting,
               '${counts.duplicates}',
@@ -426,12 +435,18 @@ class ImportReviewStep extends StatelessWidget {
                     [
                       if (row.type case final code?) typeOf(code),
                       rowErrorLabel(l10n, reason.code),
-                      if (row.date case final text?) date(text),
+                      ?when(row),
                     ].join(' · '),
                   ],
-                  others: sameOperation([
-                    for (final other in rows) (other.row.date, other.row.type),
-                  ]),
+                  others: reason == RowErrorReason.duplicateId
+                      ? [
+                          for (final other in rows)
+                            [l10n.importSameId, ?when(other.row)].join(' · '),
+                        ]
+                      : sameOperation([
+                          for (final other in rows)
+                            (when(other.row), other.row.type),
+                        ]),
                 ),
             ],
           ),
@@ -527,7 +542,6 @@ class _Lead extends StatelessWidget {
   );
 }
 
-/// A kind of row the import leaves out or flags: its rows, then why.
 class _IssueGroup extends StatelessWidget {
   const _IssueGroup({
     required this.rows,
@@ -541,8 +555,6 @@ class _IssueGroup extends StatelessWidget {
   final int? count;
   final List<Widget> rows;
   final String? help;
-
-  /// Marks a group with no rows to carry the warning.
   final bool alert;
 
   @override
@@ -632,8 +644,6 @@ class ImportDoneStep extends StatelessWidget {
   }
 }
 
-/// The modal for an import that stopped: what went wrong, and that nothing
-/// was written. Resolves to true when the user wants to try again.
 Future<bool> showImportFailure(BuildContext context, Failure failure) async {
   final l10n = AppLocalizations.of(context);
   final c = QuoinColors.of(context);
@@ -698,8 +708,18 @@ String failureText(BuildContext context, Failure failure) {
         rowErrorLabel(l10n, reason),
       ),
     KrakenLegacyExportFailure() => l10n.importKrakenLegacy,
-    KrakenBalanceMismatchFailure(:final asset, :final wallet, :final date) =>
-      l10n.importKrakenBalanceMismatch(asset, wallet, date),
+    KrakenBalanceMismatchFailure(
+      :final asset,
+      :final wallet,
+      :final at,
+      :final date,
+      :final zone,
+    ) =>
+      l10n.importKrakenBalanceMismatch(
+        asset,
+        wallet,
+        at == null ? date ?? '' : QuoinFormat.of(context).date(at, zone),
+      ),
     InvalidLedgerEventFailure(:final day, :final type, :final currency) =>
       l10n.importInvalidEvent(
         type,
@@ -748,7 +768,6 @@ String rowTypeLabel(AppLocalizations l10n, Broker broker, String type) =>
       },
     };
 
-/// An unsupported row's type in words, never the broker's code.
 String unsupportedTypeLabel(
   AppLocalizations l10n,
   Broker broker,
@@ -765,12 +784,12 @@ String unsupportedTypeLabel(
   _ => l10n.unsupportedOther,
 };
 
-/// A row error's label by its code; file errors on a row share them.
 String rowErrorLabel(AppLocalizations l10n, String code) => switch (code) {
   'invalid-date' => l10n.rowErrorInvalidDate,
   'invalid-number' => l10n.rowErrorInvalidNumber,
   'missing-instrument' => l10n.rowErrorMissingInstrument,
   'wrong-field-count' => l10n.rowErrorWrongFieldCount,
+  'duplicate-id' => l10n.rowErrorDuplicateId,
   _ => l10n.rowErrorUnexpected,
 };
 
@@ -841,8 +860,6 @@ class _IssueRow extends StatelessWidget {
   final List<String> lines;
   final bool alert;
   final String? amount;
-
-  /// The other rows of the same operation, nested under its main row.
   final List<String> others;
 
   @override

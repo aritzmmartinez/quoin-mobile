@@ -45,6 +45,7 @@ extension LedgerEntryRecord on LedgerEntryRow {
     funding: funding,
     account: account,
     note: note,
+    hlc: hlc,
   );
 }
 

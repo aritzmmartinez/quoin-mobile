@@ -13,7 +13,7 @@ class QuoinDatabase extends _$QuoinDatabase {
   QuoinDatabase.open() : super(driftDatabase(name: 'quoin'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -24,7 +24,11 @@ class QuoinDatabase extends _$QuoinDatabase {
       );
       await _createDevice();
     },
-    onUpgrade: stepByStep(from1To2: _addSync, from2To3: _movePrices),
+    onUpgrade: stepByStep(
+      from1To2: _addSync,
+      from2To3: _movePrices,
+      from3To4: _markLedger,
+    ),
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),
   );
 
@@ -70,6 +74,9 @@ class QuoinDatabase extends _$QuoinDatabase {
 
   Future<void> _movePrices(Migrator m, Schema3 schema) =>
       m.deleteTable('PriceSnapshot');
+
+  Future<void> _markLedger(Migrator m, Schema4 schema) =>
+      m.addColumn(schema.ledgerEntry, schema.ledgerEntry.hlc);
 
   Future<void> _createDevice() => customStatement(
     'INSERT INTO "SyncDevice" ("id", "deviceId") VALUES (1, ?)',

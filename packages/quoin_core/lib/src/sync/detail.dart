@@ -1,3 +1,4 @@
+import 'package:quoin_core/src/domain/ledger_rewrites.dart';
 import 'package:quoin_core/src/sync/exchange.dart';
 import 'package:quoin_core/src/sync/merge.dart';
 
@@ -111,7 +112,7 @@ final class SetAsideRow {
       };
 }
 
-enum ResolvedKind { instrument, residence, target, targetDay, holdings }
+enum ResolvedKind { instrument, residence, target, targetDay, holdings, ledger }
 
 final class ResolvedConflict {
   const ResolvedConflict({
@@ -160,6 +161,8 @@ final class SyncDetail {
     this.changedInstruments = const Cut.empty(),
     this.ledger = const {},
     this.inKind = 0,
+    this.corrected = 0,
+    this.replaced = 0,
     this.newTargets = const Cut.empty(),
     this.deletedTargets = const Cut.empty(),
     this.compositions = const Cut.empty(),
@@ -172,6 +175,8 @@ final class SyncDetail {
   final Cut<InstrumentChange> changedInstruments;
   final Map<String, int> ledger;
   final int inKind;
+  final int corrected;
+  final int replaced;
   final Cut<String> newTargets;
   final Cut<String> deletedTargets;
   final Cut<String> compositions;
@@ -186,6 +191,8 @@ final class SyncDetail {
       changedInstruments.total == 0 &&
       ledgerRows == 0 &&
       inKind == 0 &&
+      corrected == 0 &&
+      replaced == 0 &&
       newTargets.total == 0 &&
       deletedTargets.total == 0 &&
       compositions.total == 0 &&
@@ -199,6 +206,8 @@ final class SyncDetail {
             type: (ledger[type] ?? 0) + (other.ledger[type] ?? 0),
         },
         inKind: inKind + other.inKind,
+        corrected: corrected + other.corrected,
+        replaced: replaced + other.replaced,
         newTargets: newTargets.plus(other.newTargets),
         deletedTargets: deletedTargets.plus(other.deletedTargets),
         compositions: compositions.plus(other.compositions),
@@ -212,6 +221,8 @@ final class SyncDetail {
         'changedInstruments': changedInstruments.toJson((c) => c.toJson()),
         'ledger': ledger,
         'inKind': inKind,
+        'corrected': corrected,
+        'replaced': replaced,
         'newTargets': newTargets.toJson((n) => n),
         'deletedTargets': deletedTargets.toJson((n) => n),
         'compositions': compositions.toJson((n) => n),
@@ -235,6 +246,8 @@ final class SyncDetail {
             if (value is int) key: value,
       },
       inKind: json['inKind'] as int? ?? 0,
+      corrected: json['corrected'] as int? ?? 0,
+      replaced: json['replaced'] as int? ?? 0,
       newTargets: Cut.fromJson(json['newTargets'], name),
       deletedTargets: Cut.fromJson(json['deletedTargets'], name),
       compositions: Cut.fromJson(json['compositions'], name),
@@ -285,7 +298,17 @@ SyncDetail syncDetail(
           InstrumentChange(instrument(id), fields),
     ]),
     ledger: ledger,
-    inKind: apply.markInKind.length,
+    inKind: [
+      for (final r in apply.ledgerRewrite)
+        if (r.patch.containsKey('funding')) r,
+    ].length,
+    corrected: [
+      for (final r in apply.ledgerRewrite)
+        if (!r.patch.containsKey('funding')) r,
+    ].length,
+    replaced: {
+      for (final row in apply.ledgerReplace) operationKeyOf(row.toJson()),
+    }.length,
     newTargets: Cut.of([for (final t in apply.targetInsert) t.name]),
     deletedTargets: Cut.of([
       for (final id in apply.targetDelete)
@@ -342,8 +365,27 @@ SyncDetail syncDetail(
                 resolution: resolution,
               ),
           },
+      for (final r in apply.restamp)
+        if (r case LedgerRestamp(:final operation, :final keys))
+          if (resolutions[ledgerConflictKey(operation)] case final resolution?)
+            ResolvedConflict(
+              kind: ResolvedKind.ledger,
+              subject: _operationSubject(keys, rows, instrument),
+              resolution: resolution,
+            ),
     ]),
   );
+}
+
+String _operationSubject(
+  List<String> keys,
+  Map<String, LedgerRecord> rows,
+  String Function(String id) instrument,
+) {
+  for (final key in keys) {
+    if (rows[key]?.instrumentId case final id?) return instrument(id);
+  }
+  return '';
 }
 
 List<DetailField> _fields(Map<String, Object?> patch) => [
@@ -352,3 +394,58 @@ List<DetailField> _fields(Map<String, Object?> patch) => [
           DetailField.values.byName(field.name),
       if (patch.containsKey('assetClass')) DetailField.assetClass,
     ];
+
+final class SetAsideVersion {
+  const SetAsideVersion({
+    required this.fields,
+    required this.local,
+    required this.incoming,
+  });
+
+  final List<String> fields;
+  final LedgerRecord local;
+  final LedgerRecord incoming;
+}
+
+final class SetAsideOperation {
+  const SetAsideOperation({
+    required this.operation,
+    required this.instrument,
+    required this.rows,
+  });
+
+  final String operation;
+  final String? instrument;
+  final List<SetAsideVersion> rows;
+
+  String get resolutionKey => ledgerConflictKey(operation);
+}
+
+List<SetAsideOperation> setAsideOperations(
+  MergePlan plan,
+  SyncState local,
+  SyncState incoming,
+) {
+  final names = instrumentNames(plan, local, incoming);
+  final mine = {for (final row in local.ledger) row.key: row};
+  final theirs = {for (final row in incoming.ledger) row.key: row};
+  final byOperation = <String, List<SetAsideVersion>>{};
+  for (final LedgerConflict(:key, :operation, :fields) in plan.setAside) {
+    final (l, r) = (mine[key], theirs[key]);
+    if (l == null || r == null) continue;
+    (byOperation[operation] ??= [])
+        .add(SetAsideVersion(fields: fields, local: l, incoming: r));
+  }
+  return [
+    for (final MapEntry(key: operation, value: rows) in byOperation.entries)
+      SetAsideOperation(
+        operation: operation,
+        instrument: [
+          for (final v in rows)
+            if (v.local.instrumentId ?? v.incoming.instrumentId case final id?)
+              names[id] ?? id,
+        ].firstOrNull,
+        rows: rows,
+      ),
+  ];
+}

@@ -1208,6 +1208,15 @@ class LedgerEntry extends Table with TableInfo<LedgerEntry, LedgerEntryRow> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1235,6 +1244,7 @@ class LedgerEntry extends Table with TableInfo<LedgerEntry, LedgerEntryRow> {
     externalId,
     note,
     createdAt,
+    hlc,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1425,6 +1435,12 @@ class LedgerEntry extends Table with TableInfo<LedgerEntry, LedgerEntryRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    }
     return context;
   }
 
@@ -1534,6 +1550,10 @@ class LedgerEntry extends Table with TableInfo<LedgerEntry, LedgerEntryRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}createdAt'],
       )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      ),
     );
   }
 
@@ -1576,6 +1596,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
   final String? externalId;
   final String? note;
   final DateTime createdAt;
+  final String? hlc;
   const LedgerEntryRow({
     required this.id,
     required this.ts,
@@ -1602,6 +1623,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
     this.externalId,
     this.note,
     required this.createdAt,
+    this.hlc,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1657,6 +1679,9 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
       map['note'] = Variable<String>(note);
     }
     map['createdAt'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || hlc != null) {
+      map['hlc'] = Variable<String>(hlc);
+    }
     return map;
   }
 
@@ -1711,6 +1736,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
           : Value(externalId),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       createdAt: Value(createdAt),
+      hlc: hlc == null && nullToAbsent ? const Value.absent() : Value(hlc),
     );
   }
 
@@ -1745,6 +1771,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
       externalId: serializer.fromJson<String?>(json['externalId']),
       note: serializer.fromJson<String?>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      hlc: serializer.fromJson<String?>(json['hlc']),
     );
   }
   @override
@@ -1776,6 +1803,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
       'externalId': serializer.toJson<String?>(externalId),
       'note': serializer.toJson<String?>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'hlc': serializer.toJson<String?>(hlc),
     };
   }
 
@@ -1805,6 +1833,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
     Value<String?> externalId = const Value.absent(),
     Value<String?> note = const Value.absent(),
     DateTime? createdAt,
+    Value<String?> hlc = const Value.absent(),
   }) => LedgerEntryRow(
     id: id ?? this.id,
     ts: ts ?? this.ts,
@@ -1837,6 +1866,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
     externalId: externalId.present ? externalId.value : this.externalId,
     note: note.present ? note.value : this.note,
     createdAt: createdAt ?? this.createdAt,
+    hlc: hlc.present ? hlc.value : this.hlc,
   );
   LedgerEntryRow copyWithCompanion(LedgerEntryCompanion data) {
     return LedgerEntryRow(
@@ -1881,6 +1911,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
           : this.externalId,
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
     );
   }
 
@@ -1911,7 +1942,8 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
           ..write('source: $source, ')
           ..write('externalId: $externalId, ')
           ..write('note: $note, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('hlc: $hlc')
           ..write(')'))
         .toString();
   }
@@ -1943,6 +1975,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
     externalId,
     note,
     createdAt,
+    hlc,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1972,7 +2005,8 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
           other.source == this.source &&
           other.externalId == this.externalId &&
           other.note == this.note &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.hlc == this.hlc);
 }
 
 class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
@@ -2001,6 +2035,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
   final Value<String?> externalId;
   final Value<String?> note;
   final Value<DateTime> createdAt;
+  final Value<String?> hlc;
   final Value<int> rowid;
   const LedgerEntryCompanion({
     this.id = const Value.absent(),
@@ -2028,6 +2063,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     this.externalId = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.hlc = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LedgerEntryCompanion.insert({
@@ -2056,6 +2092,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     this.externalId = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime createdAt,
+    this.hlc = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        ts = Value(ts),
@@ -2089,6 +2126,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     Expression<String>? externalId,
     Expression<String>? note,
     Expression<DateTime>? createdAt,
+    Expression<String>? hlc,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2117,6 +2155,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
       if (externalId != null) 'externalId': externalId,
       if (note != null) 'note': note,
       if (createdAt != null) 'createdAt': createdAt,
+      if (hlc != null) 'hlc': hlc,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2147,6 +2186,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     Value<String?>? externalId,
     Value<String?>? note,
     Value<DateTime>? createdAt,
+    Value<String?>? hlc,
     Value<int>? rowid,
   }) {
     return LedgerEntryCompanion(
@@ -2175,6 +2215,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
       externalId: externalId ?? this.externalId,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
+      hlc: hlc ?? this.hlc,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2257,6 +2298,9 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     if (createdAt.present) {
       map['createdAt'] = Variable<DateTime>(createdAt.value);
     }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2291,6 +2335,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
           ..write('externalId: $externalId, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
+          ..write('hlc: $hlc, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

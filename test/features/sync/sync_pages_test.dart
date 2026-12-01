@@ -496,7 +496,7 @@ void main() {
         probe: (host, port, pins, stop) async {
           if (host != answersAt) return null;
           await gate.future;
-          return (sha256: 'ab' * 32, versions: const [1]);
+          return (sha256: 'ab' * 32, versions: const [syncSchemaVersion]);
         },
       ),
     );
@@ -525,6 +525,7 @@ void main() {
     expect(find.text('Buscando en la red…'), findsOneWidget);
 
     gate.complete();
+    await settle(tester);
     await settle(tester);
     expect(find.text('Buscando en la red…'), findsNothing);
     expect(find.text('Tu PC no está en esta red'), findsNothing);

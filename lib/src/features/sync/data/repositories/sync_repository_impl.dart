@@ -68,6 +68,16 @@ class SyncRepositoryImpl implements SyncRepository {
   }
 
   @override
+  Future<Result<void>> handedOut(String exportHlc) async {
+    try {
+      await _identity.handedOut(exportHlc);
+      return const Ok(null);
+    } on StorageException {
+      return const Err(DeviceIdentityFailure());
+    }
+  }
+
+  @override
   Future<Result<List<int>>> hello(SyncEndpoint endpoint) =>
       _run(() => _remote.hello(endpoint));
 

@@ -28,7 +28,7 @@ SyncState stateOf(Object? raw) =>
     SyncState.fromJson({'settings': settings, ...(raw! as Json)});
 
 Exchange exchangeOf(Object? raw) => parseExchange({
-  'schemaVersion': 1,
+  'schemaVersion': syncSchemaVersion,
   'deviceName': null,
   'settings': settings,
   ...(raw! as Json),
@@ -147,6 +147,7 @@ Future<void> seed(QuoinDatabase db, SyncState s, String? lastHlc) =>
                 source: Value(r.source),
                 externalId: Value(r.externalId),
                 note: Value(r.note),
+                hlc: Value(r.hlc),
                 createdAt: created,
               ),
             );

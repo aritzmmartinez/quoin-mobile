@@ -138,7 +138,7 @@ things never do:
 
 | Left out | Why |
 | --- | --- |
-| `files/install_id` | A restored copy must know it is a copy and take a device id of its own, so two phones never sign as one. |
+| `files/install_id` | The device id this install claimed and the newest sync mark it handed out. A restored copy must know it is a copy (or behind) and take a device id of its own, so two phones never sign as one. |
 | `shared_prefs/FlutterSecureStorage.xml`, `FlutterSecureKeyStorage.xml` | The pairing and its device token. A restored phone is a new device and pairs again; it never arrives paired. |
 | `files/prices/` | The price histories, a cache the restored phone gets again from the PC or Kraken. |
 

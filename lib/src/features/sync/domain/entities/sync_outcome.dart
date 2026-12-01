@@ -21,11 +21,13 @@ final class SyncConflicts extends SyncOutcome {
     required this.conflicts,
     required this.setAside,
     this.instrumentNames = const {},
+    this.operations = const [],
   });
 
   final List<Conflict> conflicts;
   final Cut<SetAsideRow> setAside;
   final Map<String, String> instrumentNames;
+  final List<SetAsideOperation> operations;
 }
 
 final class SyncSameIdentity extends SyncOutcome {
@@ -36,14 +38,20 @@ final class SyncSameIdentity extends SyncOutcome {
 }
 
 final class SyncDone extends SyncOutcome {
-  const SyncDone({required this.toPhone, required this.toPc});
+  const SyncDone({
+    required this.toPhone,
+    required this.toPc,
+    this.operations = const [],
+  });
 
   final SyncDetail toPhone;
   final SyncDetail toPc;
+  final List<SetAsideOperation> operations;
 
   SyncDone plus(SyncDone later) => SyncDone(
     toPhone: toPhone.plus(later.toPhone),
     toPc: toPc.plus(later.toPc),
+    operations: later.operations,
   );
 }
 
