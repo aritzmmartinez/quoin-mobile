@@ -6,6 +6,7 @@ import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
 import 'package:quoin/src/ui/atoms/instrument_icon.dart';
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 
 class PositionRow extends StatelessWidget {
   const PositionRow({
@@ -140,12 +141,15 @@ class PositionRow extends StatelessWidget {
       container: true,
       button: onTap != null,
       onTap: onTap,
-      label: [
-        name,
-        detail,
-        value,
-        if (change != null) prefix == null ? change : '$prefix $change',
-      ].join(', '),
+      label: spoken(
+        context,
+        [
+          name,
+          detail,
+          value,
+          if (change != null) prefix == null ? change : '$prefix $change',
+        ].join(', '),
+      ),
       excludeSemantics: true,
       child: onTap == null ? row : InkWell(onTap: onTap, child: row),
     );

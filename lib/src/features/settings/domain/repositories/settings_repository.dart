@@ -9,4 +9,10 @@ abstract interface class SettingsRepository {
   Future<Result<void>> setLanguage(LanguagePreference language);
 
   Future<Result<void>> setKrakenPrices(bool on);
+
+  Future<Result<void>> setAmountsHidden(bool on);
+
+  Future<Result<void>> setAppLock(bool on);
+
+  Future<Result<void>> setLockDelay(LockDelay delay);
 }

@@ -5,6 +5,7 @@ import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
 import 'package:quoin/src/ui/atoms/quoin_icon.dart';
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 
 class CountEntry {
   const CountEntry(
@@ -41,7 +42,10 @@ class CountList extends StatelessWidget {
         for (final (i, entry) in entries.indexed)
           Semantics(
             container: true,
-            label: [entry.label, entry.value, ?entry.note].join(', '),
+            label: spoken(
+              context,
+              [entry.label, entry.value, ?entry.note].join(', '),
+            ),
             excludeSemantics: true,
             child: Container(
               constraints: const BoxConstraints(

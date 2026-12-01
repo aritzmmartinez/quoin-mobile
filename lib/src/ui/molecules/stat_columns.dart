@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 
 typedef Stat = ({String label, String value, int sign});
 
@@ -43,7 +44,7 @@ class StatColumns extends StatelessWidget {
             Expanded(
               child: Semantics(
                 container: true,
-                label: '${stat.label}, ${stat.value}',
+                label: spoken(context, '${stat.label}, ${stat.value}'),
                 excludeSemantics: true,
                 child: Container(
                   padding: EdgeInsetsDirectional.only(

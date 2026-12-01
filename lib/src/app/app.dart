@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:quoin/src/app/app_lock_gate.dart';
 import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 import 'package:quoin/src/core/theme/quoin_theme.dart';
+import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 
 class QuoinApp extends ConsumerWidget {
@@ -28,7 +31,10 @@ class QuoinApp extends ConsumerWidget {
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: quoinOverlayStyle(Theme.of(context).brightness),
-        child: child!,
+        child: AmountsHidden(
+          hidden: ref.watch(amountsHiddenProvider),
+          child: AppLockGate(child: child!),
+        ),
       ),
     );
   }

@@ -109,3 +109,17 @@ class LocalNetworkDeniedException implements Exception {
   @override
   String toString() => 'LocalNetworkDeniedException';
 }
+
+enum DeviceAuthProblem { noLock, cancelled, lockedOut, other }
+
+/// The phone's own lock (biometrics, PIN, pattern or password) did not let
+/// the user in.
+class DeviceAuthException implements Exception {
+  const DeviceAuthException(this.problem, [this.cause]);
+
+  final DeviceAuthProblem problem;
+  final Object? cause;
+
+  @override
+  String toString() => 'DeviceAuthException (${problem.name}): $cause';
+}

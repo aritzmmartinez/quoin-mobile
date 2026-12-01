@@ -34,6 +34,18 @@ class SettingsRepositoryImpl implements SettingsRepository {
   Future<Result<void>> setKrakenPrices(bool on) =>
       _write(() => _source.writeKrakenPrices(on));
 
+  @override
+  Future<Result<void>> setAmountsHidden(bool on) =>
+      _write(() => _source.writeAmountsHidden(on));
+
+  @override
+  Future<Result<void>> setAppLock(bool on) =>
+      _write(() => _source.writeAppLock(on));
+
+  @override
+  Future<Result<void>> setLockDelay(LockDelay delay) =>
+      _write(() => _source.writeLockDelay(delay.name));
+
   Future<Result<void>> _write(Future<void> Function() body) async {
     try {
       await body();

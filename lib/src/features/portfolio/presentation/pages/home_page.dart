@@ -86,6 +86,7 @@ class HomePage extends ConsumerWidget {
             children: [
               TextSpan(
                 text: gain.text,
+                semanticsLabel: spoken(context, gain.text),
                 style: type.row.mono.copyWith(
                   color: switch (gain.sign) {
                     > 0 => c.positive,

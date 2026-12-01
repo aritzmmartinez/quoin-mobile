@@ -10,6 +10,7 @@ import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
+import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/sync/domain/usecases/pair_with_pc.dart';
 import 'package:quoin/src/features/sync/presentation/providers/sync_providers.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_failure_text.dart';
@@ -47,7 +48,9 @@ class _PairPageState extends ConsumerState<PairPage> {
 
   Future<void> _scan() async {
     final l10n = AppLocalizations.of(context);
-    final scan = await ref.read(qrScannerProvider)(l10n);
+    final scan = await ref
+        .read(lockProvider.notifier)
+        .ownActivity(() => ref.read(qrScannerProvider)(l10n));
     if (!mounted) return;
     if (scan.denied) return setState(() => _cameraDenied = true);
     if (scan.text case final text?) await _scanned(text);

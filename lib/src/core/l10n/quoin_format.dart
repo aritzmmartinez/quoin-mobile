@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:quoin_core/quoin_core.dart';
 
+import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
+
 // Written by code point: one is invisible, the other looks like a hyphen.
 final _nbsp = String.fromCharCode(0x00A0);
 final _minus = String.fromCharCode(0x2212);
@@ -14,13 +16,26 @@ final _minus = String.fromCharCode(0x2212);
 /// away from zero, as Intl's. A negative that rounds to zero keeps its sign,
 /// as Intl does («−0,0 %»), except in a signed figure. Signed figures and
 /// percentages use the minus sign (U+2212), as wide as the plus.
+///
+/// With [hidden], what tells the portfolio's size (amounts, quantities) is
+/// [hiddenMark]; prices and percentages stay, as they are public or relative.
 class QuoinFormat {
-  const QuoinFormat(this.languageCode);
+  const QuoinFormat(this.languageCode, {this.hidden = false});
 
-  factory QuoinFormat.of(BuildContext context) =>
-      QuoinFormat(Localizations.localeOf(context).languageCode);
+  factory QuoinFormat.of(BuildContext context) => QuoinFormat(
+    Localizations.localeOf(context).languageCode,
+    hidden: AmountsHidden.of(context),
+  );
+
+  /// The same length whatever the amount, so it does not tell its digits.
+  static const hiddenMark = '•••';
 
   final String languageCode;
+  final bool hidden;
+
+  /// Never hides: for figures that are not the user's, such as a legal limit
+  /// or a file's size.
+  QuoinFormat get plain => hidden ? QuoinFormat(languageCode) : this;
 
   bool get _es => languageCode == 'es';
   String get _group => _es ? '.' : ',';
@@ -48,6 +63,7 @@ class QuoinFormat {
   }
 
   String money(Money value, {bool floorNonZero = false, int decimals = 2}) {
+    if (hidden) return hiddenMark;
     final amount = value.amount;
     if (floorNonZero && amount.isPositive && amount.roundTo(2).isZero) {
       return '< ${money(Money.parse('0.01'))}';
@@ -61,11 +77,12 @@ class QuoinFormat {
     return _es ? '$sign$number$_nbsp€' : '$sign€$number';
   }
 
+  /// A market price: never hidden, as it is public.
   String price(Money value) {
     final amount = value.amount;
-    if (amount.isZero || amount.abs() >= Dec.one) return money(value);
+    if (amount.isZero || amount.abs() >= Dec.one) return plain.money(value);
     final rounded = amount.roundTo(_leadingZeros(amount) + 4);
-    if (rounded.abs() >= Dec.one) return money(Money.of(rounded));
+    if (rounded.abs() >= Dec.one) return plain.money(Money.of(rounded));
     final zeros = _leadingZeros(rounded);
     final number = _number(
       rounded.abs(),
@@ -82,8 +99,10 @@ class QuoinFormat {
     return decimals.length - decimals.replaceFirst(RegExp('^0+'), '').length;
   }
 
-  ({String text, int sign}) signedMoney(Money value) =>
-      _signed(value, money(value.isNegative ? value.negate() : value));
+  ({String text, int sign}) signedMoney(Money value) => hidden
+      // The sign stays for its colour: the percentage beside it tells it too.
+      ? (text: hiddenMark, sign: value.amount.sign)
+      : _signed(value, money(value.isNegative ? value.negate() : value));
 
   ({String text, int sign}) signedPrice(Money value) =>
       _signed(value, price(value.isNegative ? value.negate() : value));
@@ -103,7 +122,9 @@ class QuoinFormat {
     return (
       text: fraction == null
           ? money.text
-          : '${money.text} · ${percent(fraction, signed: true)}',
+          // Beside the dots, a «·» reads as one more of them.
+          : '${money.text}${hidden ? ' ' : ' · '}'
+                '${percent(fraction, signed: true)}',
       sign: money.sign,
     );
   }
@@ -131,7 +152,9 @@ class QuoinFormat {
     return _es ? '$sign$number$_nbsp%' : '$sign$number%';
   }
 
+  /// Hidden too: a quantity times its public price is the amount.
   String quantity(Dec value, {int minDecimals = 0, int maxDecimals = 10}) {
+    if (hidden) return hiddenMark;
     final number = _number(
       value.abs(),
       minDecimals: minDecimals,
@@ -161,3 +184,27 @@ class QuoinFormat {
     return decimals.isEmpty ? grouped : '$grouped$_decimal$decimals';
   }
 }
+
+/// Whether [QuoinFormat.of] hides amounts below it.
+class AmountsHidden extends InheritedWidget {
+  const AmountsHidden({super.key, required this.hidden, required super.child});
+
+  final bool hidden;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AmountsHidden>()?.hidden ??
+      false;
+
+  @override
+  bool updateShouldNotify(AmountsHidden old) => hidden != old.hidden;
+}
+
+/// [text] for the screen reader: a hidden figure is read as «Importe oculto»,
+/// never as its dots.
+String spoken(BuildContext context, String text) =>
+    text.contains(QuoinFormat.hiddenMark)
+    ? text.replaceAll(
+        QuoinFormat.hiddenMark,
+        AppLocalizations.of(context).amountHidden,
+      )
+    : text;

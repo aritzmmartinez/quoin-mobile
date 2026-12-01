@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 
 class MovementRow extends StatelessWidget {
   const MovementRow({
@@ -74,7 +75,7 @@ class MovementRow extends StatelessWidget {
       button: onTap != null,
       onTap: onTap,
       excludeSemantics: true,
-      label: '$title, $detail, $amount',
+      label: spoken(context, '$title, $detail, $amount'),
       child: onTap == null ? row : InkWell(onTap: onTap, child: row),
     );
   }

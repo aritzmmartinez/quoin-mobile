@@ -58,7 +58,8 @@ class PortfolioView extends StatelessWidget {
           StorageFailure() ||
           NetworkFailure() ||
           ImportFailure() ||
-          SyncFailure() => EmptyState(
+          SyncFailure() ||
+          DeviceAuthFailure() => EmptyState(
             icon: QuoinIcons.alert,
             title: l10n.portfolioLoadFailed,
             body: l10n.loadFailedBody,

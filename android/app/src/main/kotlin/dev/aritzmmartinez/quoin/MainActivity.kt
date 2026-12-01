@@ -1,25 +1,36 @@
 package dev.aritzmmartinez.quoin
 
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
 // Immersive mode for the system navigation bar only; the status bar stays.
 // Done here because none of Flutter's SystemUiMode values fits: `manual`
 // brings the hidden bar back on any touch on Android, and `immersiveSticky`
 // hides the status bar as well. A swipe from the edge shows the navigation
 // bar as a transient overlay.
-class MainActivity : FlutterActivity() {
+// A FragmentActivity because the phone's unlock prompt (local_auth's
+// BiometricPrompt) is a fragment.
+class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Edge to edge: Flutter draws under both system bars.
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        keepNavigationBarInset(findViewById(FLUTTER_VIEW_ID))
+        // The Flutter view is the fragment's, made after onCreate; its
+        // container hands the adjusted insets down to it.
+        keepNavigationBarInset(findViewById(android.R.id.content))
         hideNavigationBar()
+        // Recents shows a blank card instead of a snapshot of the portfolio.
+        // Not FLAG_SECURE: that would block every screenshot, also adb's and
+        // the store listing's. Below API 33 there is no such switch.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(false)
+        }
     }
 
     // Android shows the bar again after another app, a dialog or the
@@ -40,8 +51,8 @@ class MainActivity : FlutterActivity() {
     // would let the floating bar sit where the transient bar appears (3-button
     // navigation) or on the gesture handle. Hand Flutter the inset the bar has
     // when shown, so the UI keeps clear of it either way.
-    private fun keepNavigationBarInset(flutterView: View) {
-        ViewCompat.setOnApplyWindowInsetsListener(flutterView) { view, insets ->
+    private fun keepNavigationBarInset(container: View) {
+        ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
             val navigationBars = WindowInsetsCompat.Type.navigationBars()
             val adjusted = WindowInsetsCompat.Builder(insets)
                 .setInsets(navigationBars, insets.getInsetsIgnoringVisibility(navigationBars))

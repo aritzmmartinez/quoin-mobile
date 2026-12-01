@@ -219,6 +219,7 @@ class ChosenFile extends StatelessWidget {
 }
 
 String kilobytes(int bytes, BuildContext context) => QuoinFormat.of(context)
+    .plain
     .quantity(Dec.parse('$bytes').dividedBy(Dec.parse('1024')), maxDecimals: 1);
 
 /// Step 2 while the file is read or the batch written.
@@ -705,7 +706,7 @@ String failureText(BuildContext context, Failure failure) {
         QuoinFormat.of(context).day(CalendarDate.parse(day)),
         currency,
       ),
-    SyncFailure() => l10n.importStorageFailed,
+    SyncFailure() || DeviceAuthFailure() => l10n.importStorageFailed,
   };
 }
 
@@ -902,6 +903,7 @@ class _IssueRow extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         amount,
+                        semanticsLabel: spoken(context, amount),
                         maxLines: 1,
                         style: type.row.mono.copyWith(color: c.text),
                       ),

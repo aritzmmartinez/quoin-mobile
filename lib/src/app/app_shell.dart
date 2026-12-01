@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/core/theme/quoin_icons.dart';
+import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_actions.dart';
 import 'package:quoin/src/ui/organisms/quoin_bar_fade.dart';
 import 'package:quoin/src/ui/organisms/quoin_bottom_bar.dart';
+import 'package:quoin/src/ui/organisms/quoin_toast.dart';
 
 const _tabRoots = {
   Routes.home,
@@ -89,6 +91,16 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final shell = widget.shell;
     final l10n = AppLocalizations.of(context);
+    ref.listen(lockProvider, (_, next) {
+      if (next case Unlocked(lockRemoved: true)) {
+        showQuoinToast(
+          context,
+          tone: QuoinToastTone.neutral,
+          title: l10n.lockRemovedTitle,
+          body: l10n.lockRemovedBody,
+        );
+      }
+    });
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final swipes = _tabRoots.contains(
       shell.shellRouteContext.routerState.uri.path,

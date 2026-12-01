@@ -112,6 +112,24 @@ decoded on the phone by ZXing (`qrscan`), with no Google ML Kit and no network
 access. No frame is stored or sent; only the text of the QR is kept, as
 described above.
 
+## Hidden amounts and the app's lock
+
+Both are off by default, in Settings → Privacy, and both stay on the phone:
+they are device preferences, never synced and never sent.
+
+- **Hiding amounts** shows `•••` for what tells the portfolio's size (values,
+  costs, results, movements, tax, quantities); prices and percentages stay.
+  The screen reader says «Amount hidden».
+- **The lock** asks for the phone's own unlock (fingerprint, face, PIN,
+  pattern or password) when the app opens and when it comes back after the
+  chosen time. Android draws the prompt and checks the finger, the face or the
+  code; the app only hears yes or no, and never sees, stores or sends any
+  biometric data or the code. It guards against someone holding the unlocked
+  phone; the data is not encrypted apart from what Android already does.
+- **Recents** shows a blank card instead of the portfolio, on Android 13 and
+  later (`setRecentsScreenshotEnabled`). Earlier versions have no such switch
+  and show the last screen. Screenshots stay allowed: no `FLAG_SECURE`.
+
 ## Android backup
 
 Android may copy the app's data to the user's Google account (only when the
@@ -131,6 +149,8 @@ The rules are `android/app/src/main/res/xml/data_extraction_rules.xml`
 
 - `INTERNET`: the ECB, Kraken (when turned on) and the PC.
 - `CAMERA`, asked at run time: the pairing QR.
+- `USE_BIOMETRIC`, declared by `local_auth`: the app's lock, only when
+  turned on. No prompt at install; Android grants it.
 
 Searching the local network needs no other permission on the Android versions
 the app targets. Where the system denies the local network, the search stops

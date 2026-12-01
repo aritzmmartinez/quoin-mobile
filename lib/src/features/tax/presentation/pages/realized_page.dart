@@ -174,10 +174,16 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
                   ? c.negative
                   : null,
             ),
-            Text(
-              l10n.realizedYearSummary(totals.count, format.money(totals.cost)),
-              style: type.secondary.tabular.copyWith(color: c.muted),
-            ),
+            switch (l10n.realizedYearSummary(
+              totals.count,
+              format.money(totals.cost),
+            )) {
+              final summary => Text(
+                summary,
+                semanticsLabel: spoken(context, summary),
+                style: type.secondary.tabular.copyWith(color: c.muted),
+              ),
+            },
           ],
         ),
       ),
@@ -259,7 +265,7 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
               icon: QuoinIcons.taxRule,
               title: l10n.taxHowExemptTitle,
               body: l10n.taxHowExemptBody(
-                QuoinFormat.of(context)
+                QuoinFormat.of(context).plain
                     .money(Money.parse(exemption.limit), decimals: 0),
               ),
               source: exemption.source,

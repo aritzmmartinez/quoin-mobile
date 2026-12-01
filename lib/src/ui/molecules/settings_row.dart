@@ -18,7 +18,10 @@ class SettingsRow extends StatelessWidget {
     this.comingSoon = false,
     this.valueIsFigure = false,
     this.inset = true,
-  }) : assert(!comingSoon || onTap == null);
+    this.toggled,
+    this.onToggle,
+  }) : assert(!comingSoon || onTap == null),
+       assert(toggled == null || (onTap == null && value == null));
 
   final QuoinIconData? icon;
   final String label;
@@ -28,12 +31,21 @@ class SettingsRow extends StatelessWidget {
   final bool comingSoon;
   final bool valueIsFigure;
   final bool inset;
+  final bool? toggled;
+  final ValueChanged<bool>? onToggle;
 
   @override
   Widget build(BuildContext context) {
     final c = QuoinColors.of(context);
     final type = QuoinType.of(context);
     final stacked = QuoinType.largeText(context);
+    final toggled = this.toggled;
+    final onToggle = this.onToggle;
+    final onTap = toggled == null
+        ? this.onTap
+        : onToggle == null
+        ? null
+        : () => onToggle(!toggled);
     final valueText = value == null
         ? null
         : Text(
@@ -59,8 +71,9 @@ class SettingsRow extends StatelessWidget {
 
     return MergeSemantics(
       child: Semantics(
-        button: onTap != null,
-        enabled: !comingSoon,
+        button: onTap != null && toggled == null,
+        toggled: toggled,
+        enabled: !comingSoon && (toggled == null || onToggle != null),
         child: InkWell(
           onTap: onTap,
           child: Padding(
@@ -102,7 +115,11 @@ class SettingsRow extends StatelessWidget {
                       ),
                     if (comingSoon) const _ComingSoonBadge(),
                   ],
-                  if (onTap != null)
+                  if (toggled != null)
+                    ExcludeSemantics(
+                      child: Switch(value: toggled, onChanged: onToggle),
+                    )
+                  else if (onTap != null)
                     QuoinIcon(
                       QuoinIcons.chevronRight,
                       size: QuoinIconSize.small,

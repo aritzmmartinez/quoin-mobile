@@ -1542,5 +1542,39 @@
   "instrumentNoPriceKraken": "Sin precio todavía: Kraken aún no lo ha dado.",
   "krakenFailedTitle": "No se han podido traer precios de Kraken",
   "krakenFailedBody": "Sin conexión o Kraken no responde; se intentará de nuevo al deslizar.",
-  "syncSomePcFailedTitle": "Algún PC no se ha sincronizado"
+  "syncSomePcFailedTitle": "Algún PC no se ha sincronizado",
+  "amountHidden": "Importe oculto",
+  "settingsPrivacy": "Privacidad",
+  "privacyOff": "Desactivada",
+  "privacyAmountsHidden": "Importes ocultos",
+  "privacyLockSummary": "Bloqueo · {delay}",
+  "@privacyLockSummary": {
+    "description": "The privacy row's summary when the lock is on; delay is lockDelayImmediate, lockDelayOneMinute or lockDelayFiveMinutes.",
+    "placeholders": {
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "privacySheetBody": "Solo en este móvil: no se sincroniza con el PC.",
+  "privacyHideAmounts": "Ocultar importes",
+  "privacyHideAmountsDetail": "Valores, costes, resultados y participaciones. Los precios y los porcentajes se ven.",
+  "privacyLock": "Bloquear Quoin",
+  "privacyLockDetail": "Con la huella, la cara o el bloqueo de pantalla del móvil.",
+  "privacyLockDelay": "Pedirlo al volver tras",
+  "lockDelayImmediate": "Inmediato",
+  "lockDelayOneMinute": "1 min",
+  "lockDelayFiveMinutes": "5 min",
+  "lockPromptTitle": "Desbloquear Quoin",
+  "lockPromptHint": "Usa la huella, la cara o el bloqueo de pantalla",
+  "lockPromptReason": "Tu cartera queda tapada hasta que lo confirmes.",
+  "lockPromptCancel": "Cancelar",
+  "lockTitle": "Quoin está bloqueada",
+  "lockUnlock": "Desbloquear",
+  "lockLockedOut": "Demasiados intentos. Espera un poco y vuelve a probar.",
+  "lockUnavailable": "No se ha podido abrir el desbloqueo del móvil. Vuelve a probar.",
+  "lockRemovedTitle": "Bloqueo desactivado",
+  "lockRemovedBody": "Tu móvil ya no tiene bloqueo de pantalla, así que Quoin ha dejado de pedirlo.",
+  "lockNoDeviceTitle": "Tu móvil no tiene bloqueo",
+  "lockNoDeviceBody": "Pon un PIN, un patrón, una contraseña o una huella en los ajustes del móvil para poder bloquear Quoin."
 }

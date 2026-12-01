@@ -33,6 +33,7 @@ Future<SharedPreferencesWithCache> pumpApp(
   bool sample = false,
   List<Override> overrides = const [],
   PcFinderDataSource? finder,
+  DateTime Function()? now,
 }) async {
   if (sample) (:database, :prices) = await sampleStores();
   FlutterSecureStorage.setMockInitialValues({});
@@ -53,7 +54,7 @@ Future<SharedPreferencesWithCache> pumpApp(
           Directory.systemTemp.createTempSync('quoin-test-'),
         ),
         appVersionProvider.overrideWith((ref) => '0.0.0-test'),
-        nowProvider.overrideWithValue(() => testNow),
+        nowProvider.overrideWithValue(now ?? () => testNow),
         qrScannerProvider.overrideWithValue(fakeScanner),
         pcFinderDataSourceProvider.overrideWithValue(
           finder ??
@@ -77,8 +78,12 @@ var fakeQr = '';
 
 AppLocalizations? scannedWith;
 
+/// What the scanner does while it is open, such as the app leaving for it.
+Future<void> Function()? whileScanning;
+
 Future<QrScan> fakeScanner(AppLocalizations l10n) async {
   scannedWith = l10n;
+  await whileScanning?.call();
   return (text: fakeQr, denied: false);
 }
 

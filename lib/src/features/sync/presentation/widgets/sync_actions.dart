@@ -7,6 +7,7 @@ import 'package:quoin/src/core/error/failures.dart';
 import 'package:quoin/src/core/error/result.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
+import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 import 'package:quoin/src/features/sync/domain/entities/pairing.dart';
 import 'package:quoin/src/features/sync/domain/entities/sync_outcome.dart';
@@ -142,6 +143,7 @@ PassNotice? passNotice(SyncPass pass) {
 }
 
 Future<void> syncOnOpen(WidgetRef ref) async {
+  await ref.read(lockProvider.notifier).opened;
   final pairings = await _pairings(ref);
   if (pairings.pcs.any((pc) => pc.confirmed && !pc.shared)) {
     await ref.read(syncControllerProvider.notifier).sync(onlyConfirmed: true);

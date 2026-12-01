@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 
 typedef Fact = ({String label, InlineSpan value});
 
@@ -18,7 +19,7 @@ class FactGrid extends StatelessWidget {
     final rule = BorderSide(color: c.borderSubtle);
     Widget cell(Fact fact, {required bool first}) => Semantics(
       container: true,
-      label: '${fact.label}, ${fact.value.toPlainText()}',
+      label: spoken(context, '${fact.label}, ${fact.value.toPlainText()}'),
       excludeSemantics: true,
       child: Container(
         padding: EdgeInsetsDirectional.only(

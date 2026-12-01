@@ -95,6 +95,7 @@ class TaxYearPanel extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: signed(base),
+                        semanticsLabel: spoken(context, signed(base)),
                         style: type.secondary.mono.copyWith(color: c.body),
                       ),
                       TextSpan(text: ' · ${l10n.taxScaleOf(scale!.year)}'),
@@ -205,7 +206,7 @@ class TaxYearPanel extends StatelessWidget {
           if (income.exemptSource != null && exemptLimit != null)
             note(
               l10n.taxExemptNote(
-                format.money(Money.parse(exemptLimit), decimals: 0),
+                format.plain.money(Money.parse(exemptLimit), decimals: 0),
               ),
             ),
           if (year == report.currentYear) note(l10n.taxDecemberInterest),
