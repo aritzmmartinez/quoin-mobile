@@ -18,7 +18,7 @@ SyncState stateOf(Object? raw) =>
     SyncState.fromJson({'settings': settings, ...(raw! as Json)});
 
 Exchange exchangeOf(Object? raw) => parseExchange({
-      'schemaVersion': 1,
+      'schemaVersion': syncSchemaVersion,
       'deviceName': null,
       'settings': settings,
       ...(raw! as Json),
@@ -41,7 +41,9 @@ Json expectedApply(Json apply) {
     'ledger': {
       'insert':
           each(ledger['insert'], (r) => LedgerRecord.fromJson(r).toJson()),
-      'markInKind': ledger['markInKind'] ?? const <String>[],
+      'rewrite': ledger['rewrite'] ?? const <Object?>[],
+      'replace':
+          each(ledger['replace'], (r) => LedgerRecord.fromJson(r).toJson()),
     },
     'instruments': {
       'insert': each(
@@ -234,7 +236,7 @@ void main() {
           expect(c['end'], isNotNull, reason: 'states converged or end');
           return;
         }
-        final [first, second] = held.values.toList();
+        final [first, second, ...] = held.values.toList();
         if (c['converged'] == true) {
           expect(userState(first), userState(second));
         } else {

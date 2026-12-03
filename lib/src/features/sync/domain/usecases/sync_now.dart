@@ -18,7 +18,8 @@ import 'package:quoin/src/features/sync/domain/usecases/pc_identity.dart';
 ///    takes the address where each one's certificate answers;
 /// 3. one after another, each PC that answered: `GET /v1/sync`, its
 ///    identity against the other PCs, the merge here in one transaction,
-///    `POST /v1/sync` with `If-Match` (a 409 starts that PC again, once);
+///    the export's mark recorded outside the database, then `POST /v1/sync`
+///    with `If-Match` (a 409 starts that PC again, once);
 /// 4. when a later PC brought changes, once more to the PCs synced before
 ///    it, so the phone carries each PC's changes to the others in one pass;
 /// 5. the PC the price histories will come from.
@@ -307,6 +308,7 @@ class SyncNow {
               conflicts: imported.plan.conflicts,
               setAside: imported.detail.setAside,
               instrumentNames: imported.instrumentNames,
+              operations: imported.setAside,
             ),
           ),
           false,
@@ -334,6 +336,13 @@ class SyncNow {
         );
       }
 
+      // The export's clock is committed; the file comes next, then the send.
+      // The other way round a restore could pass for a database behind.
+      if (await _repository.handedOut(local.exportHlc) case Err(
+        :final failure,
+      )) {
+        return failed(failure);
+      }
       final PushResult pushed;
       switch (await _repository.push(pairing, phoneId, local, etag: pc.etag)) {
         case Ok(:final value):
@@ -358,7 +367,13 @@ class SyncNow {
           return failed(failure);
       }
       return (
-        Ok(SyncDone(toPhone: imported.detail, toPc: toPc)),
+        Ok(
+          SyncDone(
+            toPhone: imported.detail,
+            toPc: toPc,
+            operations: imported.setAside,
+          ),
+        ),
         imported.status == ImportStatus.applied,
         imported.pendingEffects,
       );

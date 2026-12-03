@@ -67,7 +67,10 @@ void main() {
             row('c', 'DIVIDEND', instrument: 'XX00TEST0002'),
             row('d', 'DEPOSIT'),
           ],
-          markInKind: const ['QSAMPLE:x'],
+          ledgerRewrite: const [
+            LedgerRewriteEntry('QSAMPLE::x', {'funding': 'IN_KIND'}),
+            LedgerRewriteEntry('TR_CSV::i', {'taxWithheld': '0.80'}),
+          ],
           targetInsert: [target('t-new', 'QSAMPLE New plan')],
           targetDelete: const ['t-old'],
           holdings: const [
@@ -97,6 +100,7 @@ void main() {
     expect(detail.ledger, {'BUY': 2, 'DIVIDEND': 1, 'DEPOSIT': 1});
     expect(detail.ledgerRows, 4);
     expect(detail.inKind, 1);
+    expect(detail.corrected, 1);
     expect(detail.newTargets.items, ['QSAMPLE New plan']);
     expect(detail.deletedTargets.items, ['QSAMPLE Old plan']);
     expect(detail.compositions.items, ['QSAMPLE Fund']);
@@ -118,7 +122,10 @@ void main() {
         const ApplyPlan(),
         setAside: [
           LedgerConflict(
-              key: ledgerKey('QSAMPLE', 'a'), fields: const ['ts', 'quantity']),
+            key: ledgerKey('QSAMPLE', 'a'),
+            operation: ledgerKey('QSAMPLE', 'a'),
+            fields: const ['ts', 'quantity'],
+          ),
         ],
       ),
       local,

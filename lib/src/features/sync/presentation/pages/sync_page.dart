@@ -16,6 +16,7 @@ import 'package:quoin/src/features/sync/domain/entities/sync_outcome.dart';
 import 'package:quoin/src/features/sync/domain/usecases/sync_now.dart';
 import 'package:quoin/src/features/sync/presentation/providers/sync_providers.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/conflict_card.dart';
+import 'package:quoin/src/features/sync/presentation/widgets/set_aside_card.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_detail_view.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_failure_text.dart';
 import 'package:quoin/src/ui/atoms/quoin_card.dart';
@@ -62,17 +63,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       if (result case Ok(value: final pass)) {
         final waiting = pass.waiting.length;
         if (waiting > _waitingAtMost) _waitingAtMost = waiting;
-        for (final pc in pass.pcs) {
-          final open = switch (pc.result) {
-            Ok(value: SyncConflicts(:final conflicts)) => {
-              for (final c in conflicts) conflictKey(c),
-            },
-            _ => const <String>{},
-          };
-          _choices[pc.pairing.sha256]?.removeWhere(
-            (key, _) => !open.contains(key),
-          );
-        }
+        pruneChoices(_choices, pass);
       }
     });
   }
@@ -221,6 +212,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
           :final conflicts,
           :final setAside,
           :final instrumentNames,
+          :final operations,
         ),
       ) =>
         [
@@ -236,7 +228,10 @@ class _SyncPageState extends ConsumerState<SyncPage> {
               ),
             ),
           ],
-          SetAsideView(rows: setAside),
+          if (operations.isEmpty)
+            SetAsideView(rows: setAside)
+          else
+            ..._setAsideChoices(context, pc, operations),
           const SizedBox(height: QuoinSpace.gutter),
           FilledButton(
             onPressed:
@@ -293,8 +288,32 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       for (final pc in pass.pcs) ...[
         QuoinSectionLabel(pc.pairing.pcName),
         ...switch (pc.result) {
-          Ok(value: SyncDone(:final toPhone, :final toPc)) =>
-            syncDetailSections(context, toPhone: toPhone, toPc: toPc),
+          Ok(value: SyncDone(:final toPhone, :final toPc, :final operations)) =>
+            [
+              ...syncDetailSections(
+                context,
+                toPhone: toPhone,
+                toPc: toPc,
+                setAside: operations.isEmpty,
+              ),
+              if (operations.isNotEmpty) ...[
+                ..._setAsideChoices(context, pc, operations),
+                const SizedBox(height: QuoinSpace.gutter),
+                FilledButton(
+                  onPressed:
+                      operations.any(
+                        (o) =>
+                            _choices[pc.pairing.sha256]?.containsKey(
+                              o.resolutionKey,
+                            ) ??
+                            false,
+                      )
+                      ? _run
+                      : null,
+                  child: Text(l10n.syncResolve),
+                ),
+              ],
+            ],
           Err(:final failure) => [
             QuoinCard(
               child: Text(syncFailureDetail(l10n, failure), style: type.row),
@@ -304,6 +323,55 @@ class _SyncPageState extends ConsumerState<SyncPage> {
         },
       ],
     ];
+  }
+
+  List<Widget> _setAsideChoices(
+    BuildContext context,
+    PcSync pc,
+    List<SetAsideOperation> operations,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final type = QuoinType.of(context);
+    final sha = pc.pairing.sha256;
+    return [
+      const SizedBox(height: QuoinSpace.section),
+      Semantics(
+        header: true,
+        child: Text(l10n.syncSetAsideTitle, style: type.rowStrong),
+      ),
+      const SizedBox(height: QuoinSpace.xs),
+      Text(
+        l10n.syncSetAsideChoose,
+        style: type.secondary.copyWith(color: QuoinColors.of(context).muted),
+      ),
+      for (final operation in operations) ...[
+        const SizedBox(height: QuoinSpace.m),
+        SetAsideCard(
+          operation: operation,
+          pcName: pc.pairing.pcName,
+          choice: _choices[sha]?[operation.resolutionKey],
+          onChanged: (choice) => setState(
+            () => (_choices[sha] ??= {})[operation.resolutionKey] = choice,
+          ),
+        ),
+      ],
+    ];
+  }
+}
+
+void pruneChoices(Map<String, Map<String, Resolution>> choices, SyncPass pass) {
+  for (final pc in pass.pcs) {
+    final open = switch (pc.result) {
+      Ok(value: SyncConflicts(:final conflicts, :final operations)) => {
+        for (final c in conflicts) conflictKey(c),
+        for (final o in operations) o.resolutionKey,
+      },
+      Ok(value: SyncDone(:final operations)) => {
+        for (final o in operations) o.resolutionKey,
+      },
+      _ => const <String>{},
+    };
+    choices[pc.pairing.sha256]?.removeWhere((key, _) => !open.contains(key));
   }
 }
 

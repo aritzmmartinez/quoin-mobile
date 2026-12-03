@@ -2,6 +2,7 @@ import '../calendar/day.dart';
 import '../decimal/decimal_error.dart';
 import '../domain/instrument.dart';
 import '../domain/ledger.dart';
+import '../domain/ledger_rewrites.dart';
 import '../fx/rates.dart';
 import 'reasons.dart';
 
@@ -241,39 +242,79 @@ DiscardItem _unrated(DomainItem item) {
 }
 
 typedef _Lead = ({DiscardReason reason, int? index});
-typedef OperationCounts = ({int imported, int completed, int duplicates});
+typedef OperationCounts = ({
+  int imported,
+  int completed,
+  int corrected,
+  int duplicates,
+});
 
-OperationCounts countOperations(
-  MappedBatch batch,
-  Set<(String, String)> existing,
-) {
-  final operations = <int, ({bool stored, bool fresh})>{};
+RewritableRow rewritableOf(LedgerEvent event) => {
+      'source': event.source,
+      'externalId': event.externalId,
+      'type': ledgerTypeOf(event),
+      'linkId': event.linkId,
+      ...switch (event) {
+        TradeEvent(:final funding) || DividendEvent(:final funding) => {
+            'funding': funding.code,
+          },
+        _ => const <String, Object?>{},
+      },
+      ...switch (event) {
+        DividendEvent(:final taxWithheld) ||
+        InterestEvent(:final taxWithheld) =>
+          {'taxWithheld': taxWithheld.text},
+        _ => const <String, Object?>{},
+      },
+    };
+
+typedef StoredRows = Map<(String, String), Map<String, String>>;
+
+LedgerPatch importPatch(LedgerEvent event, Map<String, String> stored) {
+  final incoming = rewritableOf(event);
+  return importRewrite({...incoming, ...stored}, incoming);
+}
+
+OperationCounts countOperations(MappedBatch batch, StoredRows stored) {
+  final operations = <int, ({bool stored, bool fresh, bool rewritten})>{};
   for (var i = 0; i < batch.events.length; i += 1) {
     final event = batch.events[i];
     final operation = i < batch.operationOf.length ? batch.operationOf[i] : i;
     final id = event.externalId ?? '';
-    final isNew = id.isEmpty || !existing.contains((event.source, id));
-    final seen = operations[operation] ?? (stored: false, fresh: false);
+    final fields = id.isEmpty ? null : stored[(event.source, id)];
+    final seen = operations[operation] ??
+        (stored: false, fresh: false, rewritten: false);
     operations[operation] = (
-      stored: seen.stored || !isNew,
-      fresh: seen.fresh || isNew,
+      stored: seen.stored || fields != null,
+      fresh: seen.fresh || fields == null,
+      rewritten: seen.rewritten ||
+          (fields != null && importPatch(event, fields).isNotEmpty),
     );
   }
-  var imported = 0, completed = 0, duplicates = 0;
-  for (final (:stored, :fresh) in operations.values) {
-    if (!fresh) {
-      duplicates += 1;
-    } else if (stored) {
-      completed += 1;
+  var imported = 0, completed = 0, corrected = 0, duplicates = 0;
+  for (final (:stored, :fresh, :rewritten) in operations.values) {
+    if (fresh) {
+      if (stored) {
+        completed += 1;
+      } else {
+        imported += 1;
+      }
+    } else if (rewritten) {
+      corrected += 1;
     } else {
-      imported += 1;
+      duplicates += 1;
     }
   }
-  return (imported: imported, completed: completed, duplicates: duplicates);
+  return (
+    imported: imported,
+    completed: completed,
+    corrected: corrected,
+    duplicates: duplicates,
+  );
 }
 
 int operationsToWrite(OperationCounts counts) =>
-    counts.imported + counts.completed;
+    counts.imported + counts.completed + counts.corrected;
 
 enum NothingToImport { alreadyStored, nothingToSave }
 

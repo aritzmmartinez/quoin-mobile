@@ -118,7 +118,8 @@ class SyncLocalDataSource {
   }) => _guard(
     () => _db.transaction(() async {
       final local = await state();
-      final plan = merge(local, incoming, resolutions);
+      final live = liveResolutions(local, incoming, resolutions);
+      final plan = merge(local, incoming, live);
       ExchangeImport outcome(ImportStatus status) => ExchangeImport(
         status: status,
         plan: plan,
@@ -127,12 +128,11 @@ class SyncLocalDataSource {
           plan,
           local,
           incoming,
-          conflicts: resolutions.isEmpty
-              ? const []
-              : merge(local, incoming).conflicts,
-          resolutions: resolutions,
+          conflicts: live.isEmpty ? const [] : merge(local, incoming).conflicts,
+          resolutions: live,
         ),
         instrumentNames: instrumentNames(plan, local, incoming),
+        setAside: setAsideOperations(plan, local, incoming),
       );
       if (plan.conflicts.isNotEmpty) return outcome(ImportStatus.conflicts);
 
@@ -192,46 +192,25 @@ class SyncLocalDataSource {
         await _db
             .into(_db.ledgerEntry)
             .insert(
-              LedgerEntryCompanion.insert(
-                id: uuidV4(),
-                ts: DateTime.parse(row.ts).toUtc(),
-                type: row.type,
-                instrumentId: Value(row.instrumentId),
-                quantity: Value(row.quantity),
-                price: Value(row.price),
-                grossAmount: row.grossAmount,
-                fees: Value(row.fees),
-                taxWithheld: Value(row.taxWithheld),
-                currency: row.currency,
-                fxSource: Value(row.fxSource),
-                fxDate: Value(row.fxDate),
-                fxRate: Value(row.fxRate),
-                fxDirection: Value(row.fxDirection),
-                originalAmount: Value(row.originalAmount ?? row.grossAmount),
-                originalCurrency: Value(row.originalCurrency ?? row.currency),
-                valuationSource: Value(row.valuationSource),
-                linkId: Value(row.linkId),
-                linkKind: Value(row.linkKind),
-                funding: Value(row.funding),
-                account: Value(row.account),
-                source: Value(row.source),
-                externalId: Value(row.externalId),
-                note: Value(row.note),
-                createdAt: now,
-              ),
+              _ledgerColumns(row)
+                  .copyWith(id: Value(uuidV4()), createdAt: Value(now)),
             );
       }
-      for (final key in plan.markInKind) {
-        final split = key.indexOf('::');
-        final source = key.substring(0, split);
-        final externalId = key.substring(split + 2);
+      for (final row in plan.ledgerReplace) {
         await (_db.update(_db.ledgerEntry)..where(
               (e) =>
-                  e.source.equals(source) &
-                  e.externalId.equals(externalId) &
-                  e.funding.equals('CASH'),
+                  e.source.equals(row.source) &
+                  e.externalId.equals(row.externalId),
             ))
-            .write(const LedgerEntryCompanion(funding: Value('IN_KIND')));
+            .write(_ledgerColumns(row));
+      }
+      for (final LedgerRewriteEntry(:key, :patch) in plan.ledgerRewrite) {
+        await _whereLedgerKey(key).write(
+          LedgerEntryCompanion(
+            funding: Value.absentIfNull(patch['funding']),
+            taxWithheld: Value.absentIfNull(patch['taxWithheld']),
+          ),
+        );
       }
 
       for (final id in plan.targetDelete) {
@@ -295,6 +274,12 @@ class SyncLocalDataSource {
             );
           case TombstoneRestamp(:final key):
             await _insertTombstone(key, await stamp(nowMs: nowMs));
+          case LedgerRestamp(:final keys):
+            final mark = await stamp(nowMs: nowMs);
+            for (final key in keys) {
+              await _whereLedgerKey(key)
+                  .write(LedgerEntryCompanion(hlc: Value(mark)));
+            }
           case ReissueRestamp(:final target):
             final mark = await stamp(nowMs: nowMs);
             await _insertTombstone(target.id, mark);
@@ -314,6 +299,43 @@ class SyncLocalDataSource {
       await _savePeers(plan.peers, sender, nowMs);
     }),
   );
+
+  /// Every column a ledger row carries in the exchange; the local id and
+  /// `createdAt` stay as they are.
+  LedgerEntryCompanion _ledgerColumns(LedgerRecord row) => LedgerEntryCompanion(
+    ts: Value(DateTime.parse(row.ts).toUtc()),
+    type: Value(row.type),
+    instrumentId: Value(row.instrumentId),
+    quantity: Value(row.quantity),
+    price: Value(row.price),
+    grossAmount: Value(row.grossAmount),
+    fees: Value(row.fees),
+    taxWithheld: Value(row.taxWithheld),
+    currency: Value(row.currency),
+    fxSource: Value(row.fxSource),
+    fxDate: Value(row.fxDate),
+    fxRate: Value(row.fxRate),
+    fxDirection: Value(row.fxDirection),
+    originalAmount: Value(row.originalAmount ?? row.grossAmount),
+    originalCurrency: Value(row.originalCurrency ?? row.currency),
+    valuationSource: Value(row.valuationSource),
+    linkId: Value(row.linkId),
+    linkKind: Value(row.linkKind),
+    funding: Value(row.funding),
+    account: Value(row.account),
+    source: Value(row.source),
+    externalId: Value(row.externalId),
+    note: Value(row.note),
+    hlc: Value(row.hlc),
+  );
+
+  UpdateStatement<LedgerEntry, LedgerEntryRow> _whereLedgerKey(String key) {
+    final split = key.indexOf('::');
+    final source = key.substring(0, split);
+    final externalId = key.substring(split + 2);
+    return _db.update(_db.ledgerEntry)
+      ..where((e) => e.source.equals(source) & e.externalId.equals(externalId));
+  }
 
   static const _instrumentColumns = {
     'assetClass',

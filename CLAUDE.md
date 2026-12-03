@@ -103,7 +103,7 @@ flows: `docs/ARCHITECTURE.md`.
 - No tool or assistant marks in code, comments or docs.
 - Comments only say why (a decision, or a trap someone would break without knowing), short; never what the code already says.
 - An upstream qrscan release is brought in by hand: diff it against the version in `packages/qrscan/FORK.md`, carry the look over, and try it on a phone (reads a QR, 16 KB pages, torch, permission denied) before it lands.
-- Aritz makes the commits; write each message in `msg-N.txt` (ignored), N the commit's place in the branch.
+- Aritz makes the commits: one per branch unless there is a clear reason, its message in `msg.txt` (ignored).
 
 ## Testing on the phone
 

@@ -83,15 +83,14 @@ void main() {
   late String phoneId;
   late List<Map<String, String>> ratesAsked;
   late List<Duration> waited;
+  late Directory install;
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     db = memoryDatabase();
     prices = memoryPrices();
-    final identity = DeviceIdentityDataSource(
-      db,
-      Directory.systemTemp.createTempSync('quoin-sync-'),
-    );
+    install = Directory.systemTemp.createTempSync('quoin-sync-');
+    final identity = DeviceIdentityDataSource(db, install);
     phoneId = await identity.claim();
     pc = FakePc(
       const SyncState(
@@ -248,12 +247,19 @@ void main() {
     test(
       'a PC that reads only newer exchanges asks to update the app',
       () async {
-        pc.versions = const [2];
+        pc.versions = const [syncSchemaVersion + 1];
         final failure = err(await PairWithPc(repository).start(qr));
         expect(failure, isA<UpdateRequiredFailure>());
         expect((failure as UpdateRequiredFailure).side, UpdateSide.app);
       },
     );
+
+    test('a PC that reads only older exchanges asks to update Quoin', () async {
+      pc.versions = const [syncSchemaVersion - 1];
+      final failure = err(await PairWithPc(repository).start(qr));
+      expect(failure, isA<UpdateRequiredFailure>());
+      expect((failure as UpdateRequiredFailure).side, UpdateSide.quoin);
+    });
 
     test('a used token, a rejection and a timeout each say so', () async {
       final pairing = PairWithPc(repository);
@@ -325,6 +331,25 @@ void main() {
       pc.log.clear();
       expect(ok(await syncOne()), isA<SyncDone>());
       expect(pc.log, contains('POST /v1/sync'));
+    });
+
+    test('the export mark is recorded on disk after the database holds it '
+        'and before it is sent', () async {
+      await pair();
+      Object? onDisk;
+      pc.beforePush = () => onDisk = jsonDecode(
+        File('${install.path}/${DeviceIdentityDataSource.fileName}')
+            .readAsStringSync(),
+      );
+
+      expect(ok(await syncOne(confirm: true)), isA<SyncDone>());
+
+      final sent = pc.device.state.peers
+          .firstWhere((p) => p.deviceId == phoneId)
+          .seen;
+      expect(onDisk, {'deviceId': phoneId, 'highWater': sent});
+      final device = await db.select(db.syncDevice).getSingle();
+      expect(compareClock(device.lastHlc!, sent), greaterThanOrEqualTo(0));
     });
 
     test('when the PC changes in between, starts again once', () async {

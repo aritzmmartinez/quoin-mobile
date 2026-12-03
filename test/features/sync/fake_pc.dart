@@ -21,7 +21,7 @@ class FakePc {
 
   final log = <String>[];
   final bodies = <String, List<Object?>>{};
-  List<int> versions = const [1];
+  List<int> versions = const [syncSchemaVersion];
   var offline = false;
   final scripted = <String, List<(int, Object?, Map<String, String>)>>{};
   void Function()? beforePush;

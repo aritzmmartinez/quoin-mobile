@@ -46,7 +46,48 @@ final class TradeRepublicRow {
   final int position;
 
   DateTime get ts => _instant(datetime);
+
+  RowRef get ref => tradeRepublicRowRef(
+        transactionId: transactionId,
+        position: position,
+        datetime: datetime,
+        type: type,
+      );
+
+  List<Object?> get _content => [
+        datetime,
+        category,
+        type,
+        assetClass,
+        name,
+        symbol,
+        shares,
+        price,
+        amount,
+        fee,
+        tax,
+        currency,
+        transactionId,
+        originalAmount,
+        originalCurrency,
+      ];
 }
+
+RowRef tradeRepublicRowRef({
+  required String? transactionId,
+  required int position,
+  required String? datetime,
+  required String? type,
+}) =>
+    RowRef.of(
+      transactionId,
+      position,
+      datetime,
+      type,
+      datetime != null && _datetime.hasMatch(datetime)
+          ? _instant(datetime)
+          : null,
+    );
 
 const _columns = [
   'datetime',
@@ -88,11 +129,11 @@ DateTime _instant(String datetime) {
   final rows = <TradeRepublicRow>[];
   final errors = <RowError>[];
   for (final CsvRecord(:raw, :position, :malformed) in read.records) {
-    final ref = RowRef.of(
-      raw['transaction_id'],
-      position,
-      raw['datetime'],
-      raw['type'],
+    final ref = tradeRepublicRowRef(
+      transactionId: raw['transaction_id'],
+      position: position,
+      datetime: raw['datetime'],
+      type: raw['type'],
     );
     if (malformed) {
       errors.add(RowError(ref, RowErrorReason.wrongFieldCount));
@@ -122,6 +163,48 @@ DateTime _instant(String datetime) {
         originalCurrency: raw['original_currency'],
         position: position,
       ),
+    );
+  }
+  return _withoutRepeatedIds(rows, errors);
+}
+
+bool _sameRow(TradeRepublicRow a, TradeRepublicRow b) {
+  final x = a._content;
+  final y = b._content;
+  for (var i = 0; i < x.length; i += 1) {
+    if (x[i] != y[i]) return false;
+  }
+  return true;
+}
+
+({List<TradeRepublicRow> rows, List<RowError> errors}) _withoutRepeatedIds(
+  List<TradeRepublicRow> parsed,
+  List<RowError> errors,
+) {
+  final byId = <String, List<TradeRepublicRow>>{};
+  for (final row in parsed) {
+    if (row.transactionId.trim().isEmpty) continue;
+    (byId[row.transactionId] ??= []).add(row);
+  }
+  final rows = <TradeRepublicRow>[];
+  for (final row in parsed) {
+    final repeats = byId[row.transactionId];
+    if (repeats == null || repeats.length == 1) {
+      rows.add(row);
+      continue;
+    }
+    final [first, ...others] = repeats;
+    if (!identical(row, first)) continue;
+    if (others.every((other) => _sameRow(row, other))) {
+      rows.add(row);
+      continue;
+    }
+    RowError named(TradeRepublicRow repeated) =>
+        RowError(repeated.ref, RowErrorReason.duplicateId);
+    errors.add(
+      RowError(row.ref, RowErrorReason.duplicateId, rows: [
+        for (final other in others) named(other),
+      ]),
     );
   }
   return (rows: rows, errors: errors);
@@ -433,15 +516,7 @@ MappedBatch planTradeRepublic(String csv, BatchBuilder builder) {
       }
     } on Object catch (error) {
       final reason = rowErrorReason(error);
-      RowError named(TradeRepublicRow failed) => RowError(
-            RowRef.of(
-              failed.transactionId,
-              failed.position,
-              failed.datetime,
-              failed.type,
-            ),
-            reason,
-          );
+      RowError named(TradeRepublicRow failed) => RowError(failed.ref, reason);
       builder.addError(named(row), [if (saveback != null) named(saveback)]);
     }
   }

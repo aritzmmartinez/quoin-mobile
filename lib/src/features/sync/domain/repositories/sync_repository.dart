@@ -13,6 +13,7 @@ abstract interface class SyncRepository {
   Future<Result<void>> saveLastSync(String sha256, LastSync last);
   Future<Result<void>> dropLastSync(String sha256);
   Future<Result<String>> claim();
+  Future<Result<void>> handedOut(String exportHlc);
   Future<Result<List<int>>> hello(SyncEndpoint endpoint);
   Future<Result<Map<String, FoundPc>>> find(
     List<SyncEndpoint> lost, {

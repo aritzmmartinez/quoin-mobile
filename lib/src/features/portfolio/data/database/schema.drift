@@ -59,6 +59,7 @@ CREATE TABLE "LedgerEntry" (
     "externalId" TEXT,
     "note" TEXT,
     "createdAt" DATETIME NOT NULL,
+    "hlc" TEXT,
     CONSTRAINT "LedgerEntry_type_check" CHECK ("type" IN ('BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'INTEREST'))
 ) AS LedgerEntryRow;
 

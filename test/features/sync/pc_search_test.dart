@@ -113,7 +113,7 @@ void main() {
           final sha = answering[host];
           if (sha == null || !pins.contains(sha)) return null;
           at[host] = sha == pcSha ? pc.client : pc2.client;
-          return (sha256: sha, versions: const [1]);
+          return (sha256: sha, versions: const [syncSchemaVersion]);
         },
       ),
       now: () => DateTime.utc(2026, 11, 8, 10),

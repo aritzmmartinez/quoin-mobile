@@ -87,13 +87,19 @@ final class KrakenBalanceMismatchFailure extends ImportFailure {
   const KrakenBalanceMismatchFailure({
     required this.asset,
     required this.wallet,
+    required this.at,
     required this.date,
+    required this.zone,
   });
 
   final String asset;
   final String wallet;
 
-  final String date;
+  /// The row's instant, shown in [zone]; [date] is its text, only when it
+  /// could not be read.
+  final DateTime? at;
+  final String? date;
+  final String zone;
 }
 
 final class InvalidLedgerEventFailure extends ImportFailure {

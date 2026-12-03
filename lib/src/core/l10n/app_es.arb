@@ -1303,7 +1303,7 @@
       }
     }
   },
-  "syncInKind": "Pasan a traspaso en especie",
+  "syncInKind": "Pasan a compra en especie",
   "syncResidenceChanged": "Cambia",
   "syncNothing": "Nada que enviar",
   "syncCountLedger": "{count, plural, =1{1 movimiento} other{{count} movimientos}}",
@@ -1411,6 +1411,35 @@
   "syncKeepPhone": "Este móvil",
   "syncTakePc": "PC",
   "syncApply": "Aplicar y sincronizar",
+  "importCorrected": "Corregidas",
+  "importCorrectedHelp": "Ya estaban importadas, y este fichero trae un dato que les faltaba: la retención de unos intereses o que una compra fue en especie",
+  "rowErrorDuplicateId": "Mismo identificador de transacción que otra fila, con otro contenido",
+  "importSameId": "otra fila con el mismo identificador",
+  "syncCorrected": "Corregidas",
+  "syncCorrectedHelp": "Ya estaban, y el otro lado trae la retención que les faltaba a unos intereses",
+  "syncReplaced": "Operaciones reemplazadas",
+  "syncDetailReplacedCount": "{count, plural, =1{1 operación reemplazada} other{{count} operaciones reemplazadas}}",
+  "@syncDetailReplacedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSetAsideOperation": "Movimiento apartado",
+  "syncSetAsideChoose": "Elige qué versión de cada operación se queda en los dos lados; las que no elijas siguen apartadas.",
+  "syncVersionPhone": "Este móvil",
+  "syncKeepPhoneVersion": "Mantener la del móvil",
+  "syncTakePcVersion": "Tomar la de “{pc}”",
+  "@syncTakePcVersion": {
+    "placeholders": {
+      "pc": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFieldDiffers": "difiere",
+  "syncResolve": "Resolver",
   "syncEmptyValue": "Sin valor",
   "syncConflictTarget": "Objetivo de cartera",
   "syncConflictTargetDay": "Objetivos del {day}",
