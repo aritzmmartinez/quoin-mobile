@@ -94,7 +94,7 @@ Json _evaluate(Json input) {
           'name': i.name,
           'type': i.type,
           'assetClass': i.assetClass,
-          'thesis': 'CORE',
+          'thesis': null,
         },
     ],
     'events': [for (final e in batch.events) _event(e)],

@@ -179,7 +179,7 @@ void main() {
     await tester.tap(find.text('Fondo Global Indexado'));
     await tester.pumpAndSettle();
     expect(find.byType(InstrumentPage), findsOneWidget);
-    expect(find.textContaining('8131,50'), findsOneWidget);
+    expect(find.textContaining('8.131,50'), findsOneWidget);
     expect(find.text('Precio medio'), findsOneWidget);
     expect(
       find.textContaining('sobre lo que te costó', findRichText: true),

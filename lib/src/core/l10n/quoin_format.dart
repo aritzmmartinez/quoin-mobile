@@ -175,7 +175,7 @@ class QuoinFormat {
       minDecimals,
       '0',
     );
-    final grouped = integer.length < (_es ? 5 : 4)
+    final grouped = integer.length < 4
         ? integer
         : integer.replaceAllMapped(
             RegExp(r'\d(?=(\d{3})+$)'),

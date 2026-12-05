@@ -153,7 +153,7 @@ void main() {
     expect(rowWith('Bruto del año', '120,00 €'), findsOne);
     expect(rowWith('Dividendos exentos', '100,00 €'), findsOne);
     expect(rowWith('Saldo tras el arrastre', '+20,00 €'), findsOne);
-    expect(find.textContaining('exentos hasta 1500 € al año'), findsOne);
+    expect(find.textContaining('exentos hasta 1.500 € al año'), findsOne);
     expect(find.textContaining('Los intereses de diciembre'), findsOne);
     expect(find.textContaining('pero sí rendimientos'), findsOne);
 

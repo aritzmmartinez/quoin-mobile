@@ -153,6 +153,8 @@ final class LedgerRecord {
       };
 }
 
+const _theses = ['CORE', 'CONVICTION', 'TACTICAL'];
+
 const _ledgerTypes = [
   'BUY',
   'SELL',
@@ -177,7 +179,7 @@ final class InstrumentRecord {
     this.terHlc,
     this.hedgedToBase = false,
     this.hedgedToBaseHlc,
-    this.thesis = 'CORE',
+    this.thesis,
     this.thesisHlc,
   });
 
@@ -197,7 +199,7 @@ final class InstrumentRecord {
       terHlc: f.mark('terHlc'),
       hedgedToBase: f.boolean('hedgedToBase', orElse: false),
       hedgedToBaseHlc: f.mark('hedgedToBaseHlc'),
-      thesis: f.string('thesis', orElse: 'CORE'),
+      thesis: f.oneOfOrNull('thesis', _theses),
       thesisHlc: f.mark('thesisHlc'),
     );
   }
@@ -215,7 +217,7 @@ final class InstrumentRecord {
   final String? terHlc;
   final bool hedgedToBase;
   final String? hedgedToBaseHlc;
-  final String thesis;
+  final String? thesis;
   final String? thesisHlc;
 
   Map<String, Object?> toJson() => {
@@ -642,6 +644,14 @@ final class _Fields {
   String oneOf(String key, List<String> values, {String? orElse}) {
     final value = string(key, orElse: orElse);
     if (!values.contains(value)) _fail(key, 'expected one of $values');
+    return value;
+  }
+
+  String? oneOfOrNull(String key, List<String> values) {
+    final value = text(key);
+    if (value != null && !values.contains(value)) {
+      _fail(key, 'expected null or one of $values');
+    }
     return value;
   }
 
