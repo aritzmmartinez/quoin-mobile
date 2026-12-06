@@ -8,7 +8,7 @@ import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/settings/presentation/widgets/lock_screen.dart';
-import 'package:quoin/src/features/settings/presentation/widgets/privacy_sheet.dart';
+import 'package:quoin/src/features/settings/presentation/widgets/privacy_section.dart';
 
 class AppLockGate extends ConsumerStatefulWidget {
   const AppLockGate({super.key, required this.child});

@@ -13,17 +13,18 @@ void main() {
   const es = QuoinFormat('es');
   const en = QuoinFormat('en');
 
-  // Expected strings are what Node's Intl (ICU 78) writes for es-ES and en-GB,
-  // but for the minus sign of signed figures and percentages.
+  // Expected strings are what Node's Intl (ICU 78) writes for es-ES and en-GB
+  // with useGrouping "always", as Quoin formats, but for the minus sign of
+  // signed figures and percentages.
   test('money', () {
     final cases = {
       '0': ('0,00~€', '€0.00'),
       '0.005': ('0,01~€', '€0.01'),
-      '1234.565': ('1234,57~€', '€1,234.57'),
-      '-1234.56': ('-1234,56~€', '-€1,234.56'),
+      '1234.565': ('1.234,57~€', '€1,234.57'),
+      '-1234.56': ('-1.234,56~€', '-€1,234.56'),
       '12345.678': ('12.345,68~€', '€12,345.68'),
       '1234567.8': ('1.234.567,80~€', '€1,234,567.80'),
-      '999.995': ('1000,00~€', '€1,000.00'),
+      '999.995': ('1.000,00~€', '€1,000.00'),
       '-0.004': ('-0,00~€', '-€0.00'),
     };
     for (final MapEntry(key: value, value: (inEs, inEn)) in cases.entries) {
@@ -90,7 +91,7 @@ void main() {
       '-0.0004': ('0,0~%', '0.0%'),
       '0': ('0,0~%', '0.0%'),
       '-0.123': ('_12,3~%', '_12.3%'),
-      '12.3456': ('+1234,6~%', '+1,234.6%'),
+      '12.3456': ('+1.234,6~%', '+1,234.6%'),
     };
     for (final MapEntry(key: value, value: (inEs, inEn)) in signed.entries) {
       expect(es.percent(Dec.parse(value), signed: true), intl(inEs));
@@ -104,7 +105,7 @@ void main() {
   test('quantity', () {
     final cases = {
       '0.5': ('0,5', '0.5'),
-      '1234.5678': ('1234,5678', '1,234.5678'),
+      '1234.5678': ('1.234,5678', '1,234.5678'),
       '12345': ('12.345', '12,345'),
       '0.0000000001': ('0,0000000001', '0.0000000001'),
     };
@@ -149,7 +150,7 @@ void main() {
     });
 
     test('plain never hides, for figures that are not the user\'s', () {
-      expect(hidden.plain.money(Money.parse('1500')), intl('1500,00~€'));
+      expect(hidden.plain.money(Money.parse('1500')), intl('1.500,00~€'));
       expect(es.plain, same(es));
     });
 

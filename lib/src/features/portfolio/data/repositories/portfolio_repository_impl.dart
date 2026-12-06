@@ -53,6 +53,25 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }
 
   @override
+  Future<Result<Map<String, List<PriceSnapshot>>>> priceHistories(
+    List<String> instrumentIds,
+  ) async {
+    try {
+      final byId = <String, List<PriceSnapshot>>{};
+      for (final row in await _source.priceHistories(instrumentIds)) {
+        (byId[row.instrumentId] ??= []).add(row.toEntity());
+      }
+      return Ok(byId);
+    } on StorageException {
+      return const Err(StorageFailure());
+    } on DecimalError {
+      return const Err(StorageFailure());
+    } on ArgumentError {
+      return const Err(StorageFailure());
+    }
+  }
+
+  @override
   Future<Result<void>> loadSample(DateTime now) =>
       _write(() => _source.replaceWithSample(now));
 

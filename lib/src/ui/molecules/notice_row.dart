@@ -55,7 +55,12 @@ class NoticeRow extends StatelessWidget {
                     color: c.body,
                   ),
                   Expanded(child: Text(text, style: type.row)),
-                  Text(action, style: type.secondary.copyWith(color: c.muted)),
+                  Flexible(
+                    child: Text(
+                      action,
+                      style: type.secondary.copyWith(color: c.muted),
+                    ),
+                  ),
                   QuoinIcon(
                     QuoinIcons.chevronRight,
                     size: QuoinIconSize.small,

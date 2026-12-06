@@ -46,6 +46,13 @@ class ConflictCard extends StatelessWidget {
     String residence(Object? value) => value is String && value.isNotEmpty
         ? residenceName(l10n, value)
         : shown(value);
+    String thesis(Object? value) => switch (value) {
+      null => l10n.thesisNone,
+      'CORE' => l10n.thesisCore,
+      'CONVICTION' => l10n.thesisConviction,
+      'TACTICAL' => l10n.thesisTactical,
+      _ => shown(value),
+    };
     final (title, subject, phone, pc) = switch (conflict) {
       FieldConflict(entity: 'settings', :final local, :final incoming) => (
         l10n.syncFieldResidence,
@@ -65,6 +72,13 @@ class ConflictCard extends StatelessWidget {
           exposure(local),
           exposure(incoming),
         ),
+      FieldConflict(
+        :final key,
+        field: 'thesis',
+        :final local,
+        :final incoming,
+      ) =>
+        (_field(l10n, 'thesis'), names[key], thesis(local), thesis(incoming)),
       FieldConflict(:final key, :final field, :final local, :final incoming) =>
         (_field(l10n, field), names[key], shown(local), shown(incoming)),
       TargetConflict() => (l10n.syncConflictTarget, null, null, null),

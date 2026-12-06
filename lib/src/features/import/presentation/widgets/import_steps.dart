@@ -11,11 +11,11 @@ import 'package:quoin/src/core/theme/quoin_type.dart';
 import 'package:quoin/src/features/import/domain/entities/import_batch.dart';
 import 'package:quoin/src/features/import/presentation/widgets/broker_guides.dart';
 import 'package:quoin/src/ui/molecules/icon_tile.dart';
-import 'package:quoin/src/ui/atoms/quoin_card.dart';
 import 'package:quoin/src/ui/atoms/quoin_icon.dart';
+import 'package:quoin/src/ui/atoms/quoin_link_pill.dart';
+import 'package:quoin/src/ui/atoms/quoin_section_label.dart';
 import 'package:quoin/src/ui/molecules/count_list.dart';
 import 'package:quoin/src/ui/molecules/fold_section.dart';
-import 'package:quoin/src/ui/molecules/group_header.dart';
 
 class ImportProgress extends StatelessWidget {
   const ImportProgress({super.key, required this.step, required this.total});
@@ -31,35 +31,21 @@ class ImportProgress extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Row(
-        spacing: QuoinSpace.m,
+        spacing: QuoinSpace.tight,
         children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(QuoinSpace.xxs),
-              child: SizedBox(
+          for (var i = 1; i <= total; i++)
+            Expanded(
+              child: AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
                 height: QuoinSpace.xs,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: ColoredBox(color: c.border)),
-                    AnimatedFractionallySizedBox(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 200),
-                      widthFactor: step / total,
-                      heightFactor: 1,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: ColoredBox(color: c.accent),
-                    ),
-                  ],
+                decoration: ShapeDecoration(
+                  color: i <= step ? c.accent : c.border,
+                  shape: const StadiumBorder(),
                 ),
               ),
             ),
-          ),
-          Text(
-            label,
-            style: QuoinType.of(context).secondary.tabular
-                .copyWith(color: c.muted),
-          ),
         ],
       ),
     );
@@ -91,43 +77,65 @@ class ImportSelectStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _StepTitle(l10n.importSelectTitle),
+        _Lead(l10n.importSelectHint),
         const SizedBox(height: QuoinSpace.section),
         if (picked == null)
           Semantics(
             container: true,
             button: true,
-            child: QuoinCard(
-              onTap: onPick,
-              padding: const EdgeInsets.symmetric(
-                horizontal: QuoinSpace.gutter,
-                vertical: QuoinSpace.block,
-              ),
-              child: Column(
-                spacing: QuoinSpace.row,
-                children: [
-                  QuoinIcon(
-                    QuoinIcons.upload,
-                    size: QuoinIconSize.large,
-                    color: c.accent,
+            child: CustomPaint(
+              painter: _DashedOutline(color: c.border),
+              child: Material(
+                type: MaterialType.transparency,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(QuoinRadius.sheet),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onPick,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: QuoinSpace.gutter,
+                      vertical: 36,
+                    ),
+                    child: Column(
+                      spacing: QuoinSpace.m,
+                      children: [
+                        DecoratedBox(
+                          decoration: ShapeDecoration(
+                            color: c.iconTile,
+                            shape: const CircleBorder(),
+                          ),
+                          child: SizedBox.square(
+                            dimension: 56,
+                            child: Center(
+                              child: QuoinIcon(
+                                QuoinIcons.upload,
+                                color: c.body,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          l10n.importSelectAction,
+                          textAlign: TextAlign.center,
+                          style: type.rowStrong,
+                        ),
+                        Text(
+                          l10n.importSelectBrokers,
+                          textAlign: TextAlign.center,
+                          style: type.secondary.copyWith(color: c.muted),
+                        ),
+                      ],
+                    ),
                   ),
-                  Text(
-                    l10n.importSelectAction,
-                    textAlign: TextAlign.center,
-                    style: type.row,
-                  ),
-                  Text(
-                    l10n.importSelectHint,
-                    textAlign: TextAlign.center,
-                    style: type.secondary.copyWith(color: c.muted),
-                  ),
-                ],
+                ),
               ),
             ),
           )
         else
           ChosenFile(file: picked, onChange: onClear),
-        const SizedBox(height: QuoinSpace.s),
-        GroupHeader(label: l10n.importHowTitle),
+        QuoinSectionLabel.heading(l10n.importHowTitle),
         for (final guide in brokerGuides) BrokerGuideRow(guide: guide),
       ],
     );
@@ -154,37 +162,48 @@ class ChosenFile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: QuoinSpace.row,
       children: [
-        QuoinCard(
-          child: Row(
-            spacing: QuoinSpace.m,
-            children: [
-              IconTile(icon: guide?.icon ?? QuoinIcons.csvFile),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: QuoinSpace.xxs,
-                  children: [
-                    Text(
-                      file.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.row,
-                    ),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          if (guide != null)
-                            TextSpan(text: '${guide.name(l10n)} · '),
-                          TextSpan(text: size, style: type.secondary.mono),
-                        ],
+        DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: StadiumBorder(side: BorderSide(color: c.border)),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              QuoinSpace.m,
+              QuoinSpace.row,
+              QuoinSpace.row,
+              QuoinSpace.row,
+            ),
+            child: Row(
+              spacing: QuoinSpace.m,
+              children: [
+                QuoinIcon(guide?.icon ?? QuoinIcons.csvFile, color: c.body),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: QuoinSpace.xxs,
+                    children: [
+                      Text(
+                        file.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: type.row,
                       ),
-                      style: type.secondary.copyWith(color: c.muted),
-                    ),
-                  ],
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            if (guide != null)
+                              TextSpan(text: '${guide.name(l10n)} · '),
+                            TextSpan(text: size, style: type.secondary.mono),
+                          ],
+                        ),
+                        style: type.secondary.copyWith(color: c.muted),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              TextButton(onPressed: onChange, child: Text(l10n.importChange)),
-            ],
+                QuoinLinkPill(label: l10n.importChange, onTap: onChange),
+              ],
+            ),
           ),
         ),
         Semantics(
@@ -363,7 +382,7 @@ class ImportReviewStep extends StatelessWidget {
                 TextSpan(text: l10n.importNewHeadline(counts.imported)),
               ],
             ),
-            style: type.title,
+            style: type.subhead,
           ),
         ),
         if (preview.toWrite == 0)
@@ -631,7 +650,7 @@ class ImportDoneStep extends StatelessWidget {
           Text(
             l10n.importDoneTitle,
             textAlign: TextAlign.center,
-            style: type.title,
+            style: type.heading,
           ),
           Text(
             l10n.importDoneBody(written),
@@ -843,7 +862,7 @@ class _StepTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(text, style: QuoinType.of(context).title),
+    child: Text(text, style: QuoinType.of(context).heading),
   );
 }
 
@@ -933,4 +952,34 @@ class _IssueRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The drop area's dashed edge, as the design draws it.
+class _DashedOutline extends CustomPainter {
+  const _DashedOutline({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.75),
+          const Radius.circular(QuoinRadius.sheet),
+        ),
+      );
+    for (final metric in outline.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 10) {
+        canvas.drawPath(metric.extractPath(d, d + 5), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedOutline old) => old.color != color;
 }

@@ -371,7 +371,7 @@ class SyncLocalDataSource {
       terHlc: column<String?>('terHlc'),
       hedgedToBase: column<bool>('hedgedToBase'),
       hedgedToBaseHlc: column<String?>('hedgedToBaseHlc'),
-      thesis: column<String>('thesis'),
+      thesis: column<String?>('thesis'),
       thesisHlc: column<String?>('thesisHlc'),
     );
   }

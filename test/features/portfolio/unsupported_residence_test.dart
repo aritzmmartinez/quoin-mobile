@@ -93,7 +93,7 @@ void main() {
     expect(find.text(message), findsOneWidget, reason: 'portfolio');
 
     await openTab('Análisis');
-    await tester.tap(find.text('Realizado'));
+    await tester.tap(find.text('Ventas'));
     await tester.pumpAndSettle();
     expect(find.text(message), findsOneWidget, reason: 'tax view');
     expect(find.text('No se ha podido leer la cartera'), findsNothing);

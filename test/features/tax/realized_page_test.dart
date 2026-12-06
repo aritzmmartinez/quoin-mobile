@@ -20,7 +20,7 @@ Future<void> openRealized(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Realizado'));
+  await tester.tap(find.text('Ventas'));
   await tester.pumpAndSettle();
 }
 
@@ -29,8 +29,8 @@ void main() {
     (
       locale: 'es',
       analysis: 'Análisis',
-      realized: 'Realizado',
-      tab: 'Fiscal (Bizkaia)',
+      realized: 'Ventas',
+      tab: 'Fiscal',
       line:
           'Calculado con las reglas de Bizkaia. Puedes cambiar tu residencia '
           'fiscal en Ajustes.',
@@ -39,8 +39,8 @@ void main() {
     (
       locale: 'en',
       analysis: 'Analysis',
-      realized: 'Realized',
-      tab: 'Tax (Bizkaia)',
+      realized: 'Sales',
+      tab: 'Tax',
       line:
           "Calculated with Bizkaia's rules. You can change your tax residence "
           'in Settings.',
@@ -112,14 +112,15 @@ void main() {
   testWidgets('sales come by year, on the AVCO basis', (tester) async {
     await openRealized(tester);
 
-    expect(find.text('Resultado de 2026'), findsOneWidget);
-    expect(find.textContaining('4 ventas · coste '), findsOneWidget);
+    expect(find.text('Resultado de 2026 · 4 ventas'), findsOneWidget);
     final names = tester
         .widgetList<SaleRow>(find.byType(SaleRow))
         .map((row) => row.name);
     expect(names.first, 'Salud Mundial', reason: 'newest first');
 
     await tester.tap(find.text('A–Z'));
+    await tester.pumpAndSettle();
+    await tester.drag(verticalLists.first, const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(
       tester
@@ -154,10 +155,10 @@ void main() {
   testWidgets('the tax view defers the repurchased loss and cites nothing up '
       'front', (tester) async {
     await openRealized(tester);
-    await tester.tap(find.text('Fiscal (Bizkaia)'));
+    await tester.tap(find.text('Fiscal'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Impuesto estimado de 2026'), findsOneWidget);
+    expect(find.text('Base del ahorro de 2026'), findsOneWidget);
     expect(
       find.textContaining('escala de 2026', findRichText: true),
       findsOneWidget,

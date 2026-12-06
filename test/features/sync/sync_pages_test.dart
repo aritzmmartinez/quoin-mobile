@@ -252,7 +252,7 @@ void main() {
     await tester.tap(find.text('Sincronizar'));
     await settle(tester);
 
-    expect(find.text('Sincronizado'), findsOneWidget);
+    expect(find.text('Todo al día con Test PC'), findsOneWidget);
     expect(pc.log, contains('POST /v1/sync'));
     expect([for (final i in pc.device.state.instruments) i.id]..sort(), [
       phoneFund,
@@ -379,9 +379,8 @@ void main() {
     await tester.tap(apply);
     await settle(tester);
 
-    expect(find.text('Sincronizado'), findsOneWidget);
-    await tester.tap(find.text('Conflictos resueltos'));
-    await tester.pumpAndSettle();
+    expect(find.text('Todo al día con Test PC'), findsOneWidget);
+    await tapInList(tester, find.text('Conflictos resueltos'));
     expect(find.text('PC Fund · TER → PC'), findsOneWidget);
     expect(find.textContaining(pcFund), findsNothing);
     final settled = await (db.select(

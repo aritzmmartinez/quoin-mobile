@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import 'dart:io';
@@ -55,6 +57,7 @@ Future<SharedPreferencesWithCache> pumpApp(
         ),
         appVersionProvider.overrideWith((ref) => '0.0.0-test'),
         nowProvider.overrideWithValue(now ?? () => testNow),
+        backgroundProvider.overrideWithValue(inline),
         qrScannerProvider.overrideWithValue(fakeScanner),
         pcFinderDataSourceProvider.overrideWithValue(
           finder ??
@@ -110,3 +113,13 @@ final verticalLists = find.byWidgetPredicate(
   (w) =>
       w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical,
 );
+
+Future<R> inline<R>(FutureOr<R> Function() work) async => work();
+
+Future<void> tapInList(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(target, 100, scrollable: verticalLists.first);
+  unawaited(Scrollable.ensureVisible(tester.element(target), alignment: 0.5));
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}

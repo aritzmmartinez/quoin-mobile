@@ -45,3 +45,8 @@ WHERE p."asOf" = (
 -- One instrument's whole series, oldest first, for its chart.
 seriesOf:
 SELECT * FROM "PriceSnapshot" WHERE "instrumentId" = :instrument_id ORDER BY "asOf";
+
+-- Every instrument's series at once, for the portfolio's chart.
+seriesOfAll:
+SELECT * FROM "PriceSnapshot" WHERE "instrumentId" IN :instrument_ids
+ORDER BY "instrumentId", "asOf";

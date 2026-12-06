@@ -58,33 +58,25 @@ class _SyncStampState extends ConsumerState<SyncStamp> {
       _ => l10n.syncedDaysAgo(ago.inDays),
     };
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width / 2,
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: QuoinSpace.m),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: QuoinSpace.tight,
-          children: [
-            DecoratedBox(
-              decoration: ShapeDecoration(
-                color: failed ? c.faint : c.positive,
-                shape: const CircleBorder(),
-              ),
-              child: const SizedBox.square(dimension: QuoinSpace.tight),
-            ),
-            Flexible(
-              child: Text(
-                text,
-                style: QuoinType.of(context).secondary.tabular
-                    .copyWith(color: c.muted),
-              ),
-            ),
-          ],
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: QuoinSpace.tight,
+      children: [
+        DecoratedBox(
+          decoration: ShapeDecoration(
+            color: failed ? c.faint : c.positive,
+            shape: const CircleBorder(),
+          ),
+          child: const SizedBox.square(dimension: QuoinSpace.tight),
         ),
-      ),
+        Flexible(
+          child: Text(
+            text,
+            style: QuoinType.of(context).secondary.tabular
+                .copyWith(color: c.muted),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -89,7 +89,7 @@ void main() {
       expect(row.fxSource, 'IDENTITY');
       expect(row.funding, 'CASH');
       expect(row.note, isNull);
-      expect(instrument.thesis, 'CORE');
+      expect(instrument.thesis, isNull);
       expect(instrument.hedgedToBase, isFalse);
       expect(read.targets, isEmpty);
       expect(read.peers, isEmpty);

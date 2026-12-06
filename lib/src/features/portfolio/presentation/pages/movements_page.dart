@@ -16,6 +16,8 @@ import 'package:quoin/src/features/portfolio/domain/entities/movement.dart';
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
 import 'package:quoin/src/features/portfolio/presentation/widgets/ledger_tiles.dart';
 import 'package:quoin/src/features/portfolio/presentation/widgets/result_view.dart';
+import 'package:quoin/src/ui/atoms/quoin_chip.dart';
+import 'package:quoin/src/ui/molecules/stat_columns.dart';
 import 'package:quoin/src/ui/molecules/empty_state.dart';
 import 'package:quoin/src/ui/atoms/quoin_icon.dart';
 import 'package:quoin/src/ui/molecules/group_header.dart';
@@ -81,6 +83,8 @@ class _MovementsPageState extends ConsumerState<MovementsPage> {
 
     final months = byMonth(shown, zone);
     final format = QuoinFormat.of(context);
+    final year = calendarDateOf(ref.watch(nowProvider)().toUtc(), zone).year;
+    final cash = yearCashOf(all, year, zone);
     final items = <Widget Function(BuildContext)>[
       for (final month in months) ...[
         (_) => GroupHeader(
@@ -111,32 +115,60 @@ class _MovementsPageState extends ConsumerState<MovementsPage> {
         tooltip: l10n.movementsAmountTitle,
         onPressed: () => _explain(context),
       ),
+      subtitle: Text(l10n.analysisMovements(all.length)),
       card: false,
       header: [
-        Wrap(
-          spacing: QuoinSpace.s,
-          runSpacing: QuoinSpace.s,
-          children: [
-            QuoinDropdown<String?>(
-              label: l10n.movementsFilterInstrument,
-              value: instrument,
-              options: [
-                (value: null, label: l10n.movementsAllInstruments),
-                for (final id in ids) (value: id, label: names[id]!),
-              ],
-              onChanged: (id) => setState(() => _instrument = id),
+        StatColumns(
+          stats: [
+            (
+              label: l10n.movementsDeposited(year),
+              value: format.money(cash.deposited),
+              sign: 0,
             ),
-            QuoinDropdown<String?>(
-              label: l10n.movementsFilterType,
-              value: _type,
-              options: [
-                (value: null, label: l10n.movementsAllTypes),
-                for (final t in _typeOrder.where(types.contains))
-                  (value: t, label: l10n.movementType(t)),
-              ],
-              onChanged: (t) => setState(() => _type = t),
+            (
+              label: l10n.movementsWithdrawn(year),
+              value: format.money(cash.withdrawn),
+              sign: 0,
+            ),
+            (
+              label: l10n.movementsIncome,
+              value: format.signedMoney(cash.income).text,
+              sign: cash.income.isPositive ? 1 : 0,
             ),
           ],
+        ),
+        const SizedBox(height: QuoinSpace.gutter),
+        if (widget.instrumentId == null) ...[
+          QuoinDropdown<String?>(
+            label: l10n.movementsFilterInstrument,
+            value: instrument,
+            options: [
+              (value: null, label: l10n.movementsAllInstruments),
+              for (final id in ids) (value: id, label: names[id]!),
+            ],
+            onChanged: (id) => setState(() => _instrument = id),
+          ),
+          const SizedBox(height: QuoinSpace.m),
+        ],
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            spacing: QuoinSpace.s,
+            children: [
+              QuoinChip.text(
+                label: l10n.movementsAll,
+                selected: _type == null,
+                onTap: () => setState(() => _type = null),
+              ),
+              for (final t in _typeOrder.where(types.contains))
+                QuoinChip.text(
+                  label: l10n.movementType(t),
+                  selected: _type == t,
+                  onTap: () => setState(() => _type = t),
+                ),
+            ],
+          ),
         ),
         if (shown.isEmpty)
           Padding(

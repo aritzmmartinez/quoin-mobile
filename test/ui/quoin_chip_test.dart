@@ -58,7 +58,7 @@ void main() {
     ) async {
       await pumpChip(tester, theme, selected: false);
       expect(fill(tester), Colors.transparent);
-      expect(textColor(tester), c.muted);
+      expect(textColor(tester), c.body);
     });
   }
 

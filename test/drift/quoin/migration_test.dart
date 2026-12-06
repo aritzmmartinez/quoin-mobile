@@ -1,6 +1,7 @@
 // dart format width=80
 // ignore_for_file: unused_local_variable, unused_import
 import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -460,5 +462,119 @@ void main() {
         }
       },
     );
+  });
+
+  group('v4 to v5', () {
+    final instruments = [
+      v4.InstrumentData.fromJson({
+        ...v1Instrument.toJson(),
+        'thesisHlc': '001736067600000-0000-device-a',
+      }),
+      v4.InstrumentData.fromJson({
+        ...v1Instrument.toJson(),
+        'id': 'XX00TEST0002',
+        'thesis': 'CONVICTION',
+      }),
+      v4.InstrumentData.fromJson({
+        ...v1Instrument.toJson(),
+        'id': 'XX00TEST0003',
+        'thesis': 'TACTICAL',
+        'terHlc': '001736067600000-0001-device-b',
+        'thesisHlc': '001736067600000-0002-device-b',
+      }),
+    ];
+
+    test('keeps every thesis and mark, puts the thesis last as in a new '
+        'database, lets it be null and keeps its check', () async {
+      await verifier.testWithDataIntegrity(
+        oldVersion: 4,
+        newVersion: 5,
+        createOld: v4.DatabaseAtV4.new,
+        createNew: v5.DatabaseAtV5.new,
+        openTestedDatabase: QuoinDatabase.new,
+        createItems: (batch, oldDb) =>
+            batch.insertAll(oldDb.instrument, instruments),
+        validateItems: (newDb) async {
+          expect(
+            [
+              for (final row in await newDb.select(newDb.instrument).get())
+                row.toJson(),
+            ],
+            [for (final row in instruments) row.toJson()],
+          );
+
+          final fresh = QuoinDatabase(NativeDatabase.memory());
+          final freshColumns = [
+            for (final row
+                in await fresh
+                    .customSelect('PRAGMA table_info("Instrument")')
+                    .get())
+              row.read<String>('name'),
+          ];
+          await fresh.close();
+          final migratedColumns = [
+            for (final row
+                in await newDb
+                    .customSelect('PRAGMA table_info("Instrument")')
+                    .get())
+              row.read<String>('name'),
+          ];
+          expect(migratedColumns, freshColumns);
+          expect(migratedColumns.last, 'thesis');
+
+          await newDb.customStatement(
+            'UPDATE "Instrument" SET "thesis" = NULL WHERE "id" = ?',
+            ['XX00TEST0002'],
+          );
+          await expectLater(
+            newDb.customStatement(
+              'UPDATE "Instrument" SET "thesis" = ? WHERE "id" = ?',
+              ['SPECULATIVE', 'XX00TEST0001'],
+            ),
+            throwsA(anything),
+          );
+        },
+      );
+    });
+
+    test('a failure halfway leaves the table as it was', () async {
+      final schema = await verifier.schemaAt(4);
+      final raw = schema.rawDatabase;
+      List<String> columns() => [
+        for (final row in raw.select('PRAGMA table_info("Instrument")'))
+          row['name'] as String,
+      ];
+      final before = columns();
+      // A value the check refuses makes the copy back fail after the DROP.
+      raw
+        ..execute('PRAGMA ignore_check_constraints = ON')
+        ..execute(
+          'INSERT INTO "Instrument" ("id", "name", "type", "thesis", '
+          '"thesisHlc", "createdAt") VALUES (?, ?, ?, ?, ?, ?)',
+          [
+            'XX00TEST0001',
+            'Test World ETF',
+            'ETF',
+            'SPECULATIVE',
+            '001736067600000-0000-device-a',
+            '2026-01-02T09:00:00.000Z',
+          ],
+        )
+        ..execute('PRAGMA ignore_check_constraints = OFF');
+
+      final db = QuoinDatabase(schema.newConnection());
+      await expectLater(
+        db.customSelect('SELECT 1').get(),
+        throwsA(isA<SqliteException>()),
+      );
+      await db.close();
+
+      expect(columns(), before);
+      expect(raw.select('PRAGMA user_version').single.values.single, 4);
+      expect(
+        raw.select('SELECT "thesis", "thesisHlc" FROM "Instrument"').single,
+        {'thesis': 'SPECULATIVE', 'thesisHlc': '001736067600000-0000-device-a'},
+      );
+    });
   });
 }

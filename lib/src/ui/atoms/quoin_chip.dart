@@ -10,6 +10,7 @@ class QuoinChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.count,
   }) : mono = true;
 
   const QuoinChip.text({
@@ -17,12 +18,14 @@ class QuoinChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.count,
   }) : mono = false;
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final bool mono;
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
@@ -39,20 +42,36 @@ class QuoinChip extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 32),
+            constraints: const BoxConstraints(minHeight: 36),
             padding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: QuoinSpace.tight,
             ),
             child: Center(
               widthFactor: 1,
-              child: Text(
-                label,
-                style:
-                    (mono
-                            ? QuoinType.of(context).control.mono
-                            : QuoinType.of(context).control)
-                        .copyWith(color: selected ? c.onAccent : c.muted),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                spacing: QuoinSpace.s,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style:
+                          (mono
+                                  ? QuoinType.of(context).control.mono
+                                  : QuoinType.of(context).control)
+                              .copyWith(color: selected ? c.onAccent : c.body),
+                    ),
+                  ),
+                  if (count case final count?)
+                    Text(
+                      '$count',
+                      style: QuoinType.of(context).small.mono
+                          .copyWith(color: selected ? c.onAccent : c.muted),
+                    ),
+                ],
               ),
             ),
           ),

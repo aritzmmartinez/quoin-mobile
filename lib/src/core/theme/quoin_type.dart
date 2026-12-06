@@ -9,6 +9,9 @@ import 'package:flutter/material.dart';
 class QuoinType extends ThemeExtension<QuoinType> {
   const QuoinType({
     required this.display,
+    required this.displayTail,
+    required this.heading,
+    required this.subhead,
     required this.title,
     required this.field,
     required this.row,
@@ -20,15 +23,38 @@ class QuoinType extends ThemeExtension<QuoinType> {
   });
 
   static const standard = QuoinType(
-    // The big figure (total wealth, an instrument's value), as in the design:
-    // 700 34px/1, letter-spacing -.03em. Mono already.
+    // The big figure (total wealth, an instrument's value): Geist Mono
+    // ExtraLight, as the web sets it.
     display: TextStyle(
       fontFamily: 'GeistMono',
       fontFeatures: _tabular,
-      fontSize: 34,
-      fontWeight: FontWeight.w700,
-      height: 1.1,
-      letterSpacing: -1,
+      fontSize: 56,
+      fontWeight: FontWeight.w200,
+      height: 1,
+      letterSpacing: -1.7,
+    ),
+    displayTail: TextStyle(
+      fontFamily: 'GeistMono',
+      fontFeatures: _tabular,
+      fontSize: 28,
+      fontWeight: FontWeight.w200,
+      height: 1,
+      letterSpacing: -0.8,
+    ),
+    heading: TextStyle(
+      fontFamily: 'Geist',
+      fontSize: 30,
+      fontWeight: FontWeight.w400,
+      height: 1.15,
+      letterSpacing: -0.45,
+    ),
+    // A section's heading on a page.
+    subhead: TextStyle(
+      fontFamily: 'Geist',
+      fontSize: 17,
+      fontWeight: FontWeight.w500,
+      height: 1.3,
+      letterSpacing: 0,
     ),
     title: TextStyle(
       fontFamily: 'Geist',
@@ -98,6 +124,9 @@ class QuoinType extends ThemeExtension<QuoinType> {
   static const _tabular = [FontFeature.tabularFigures()];
 
   final TextStyle display;
+  final TextStyle displayTail;
+  final TextStyle heading;
+  final TextStyle subhead;
   final TextStyle title;
   final TextStyle field;
   final TextStyle row;
@@ -118,6 +147,9 @@ class QuoinType extends ThemeExtension<QuoinType> {
   @override
   QuoinType copyWith({
     TextStyle? display,
+    TextStyle? displayTail,
+    TextStyle? heading,
+    TextStyle? subhead,
     TextStyle? title,
     TextStyle? field,
     TextStyle? row,
@@ -129,6 +161,9 @@ class QuoinType extends ThemeExtension<QuoinType> {
   }) {
     return QuoinType(
       display: display ?? this.display,
+      displayTail: displayTail ?? this.displayTail,
+      heading: heading ?? this.heading,
+      subhead: subhead ?? this.subhead,
       title: title ?? this.title,
       field: field ?? this.field,
       row: row ?? this.row,
@@ -146,6 +181,9 @@ class QuoinType extends ThemeExtension<QuoinType> {
     TextStyle l(TextStyle a, TextStyle b) => TextStyle.lerp(a, b, t)!;
     return QuoinType(
       display: l(display, other.display),
+      displayTail: l(displayTail, other.displayTail),
+      heading: l(heading, other.heading),
+      subhead: l(subhead, other.subhead),
       title: l(title, other.title),
       field: l(field, other.field),
       row: l(row, other.row),

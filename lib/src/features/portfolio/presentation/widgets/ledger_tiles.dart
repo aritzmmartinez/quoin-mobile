@@ -84,6 +84,7 @@ Widget avcoSaleTile(
   final result = format.signedMoney(sale.realizedPnL);
   final days = sale.holdingDays;
   return SaleRow(
+    leading: icon,
     name: name,
     when: [
       format.date(sale.ts, zone),

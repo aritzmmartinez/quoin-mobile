@@ -22,11 +22,7 @@ void main() {
     await tester.tap(find.text('Galería de componentes'));
     await tester.pumpAndSettle();
     final demo = find.byType(QuoinSegmentedPages<int>);
-    await tester.scrollUntilVisible(
-      demo,
-      300,
-      scrollable: verticalLists.first,
-    );
+    await tester.scrollUntilVisible(demo, 300, scrollable: verticalLists.first);
     await tester.ensureVisible(demo);
     await tester.pumpAndSettle();
     Finder inDemo(String text) =>

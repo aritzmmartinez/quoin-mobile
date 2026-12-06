@@ -14,8 +14,8 @@ import 'package:quoin/src/features/settings/presentation/providers/privacy_provi
 import 'package:quoin/src/features/sync/domain/usecases/pair_with_pc.dart';
 import 'package:quoin/src/features/sync/presentation/providers/sync_providers.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_failure_text.dart';
+import 'package:quoin/src/ui/atoms/quoin_circle_button.dart';
 import 'package:quoin/src/ui/atoms/quoin_icon.dart';
-import 'package:quoin/src/ui/molecules/icon_tile.dart';
 import 'package:quoin/src/ui/molecules/step_list.dart';
 import 'package:quoin/src/ui/molecules/empty_state.dart';
 import 'package:quoin/src/ui/molecules/quoin_text_field.dart';
@@ -137,34 +137,55 @@ class _PairPageState extends ConsumerState<PairPage> {
     final start = _start;
     return switch (_step) {
       _Step.intro => QuoinPage.list(
-        title: l10n.syncPair,
-        subheader: stepOf(1),
-        actions: [FilledButton(onPressed: _scan, child: Text(l10n.pairScan))],
+        title: '',
+        leading: QuoinCircleButton.close(context),
+        center: stepOf(1),
+        actions: [
+          FilledButton.icon(
+            onPressed: _scan,
+            icon: const QuoinIcon(QuoinIcons.scan),
+            label: Text(l10n.pairScan),
+          ),
+        ],
         children: [
-          const SizedBox(height: QuoinSpace.s),
+          const SizedBox(height: QuoinSpace.gutter),
           ExcludeSemantics(
             child: Row(
-              spacing: QuoinSpace.m,
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: QuoinSpace.row,
               children: [
-                const IconTile(icon: QuoinIcons.computer),
-                QuoinIcon(
-                  QuoinIcons.sync,
-                  size: QuoinIconSize.small,
-                  color: c.muted,
+                const _DeviceTile(icon: QuoinIcons.computer),
+                Row(
+                  spacing: 5,
+                  children: [
+                    for (final dot in [c.faint, c.muted, c.body])
+                      DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: dot,
+                          shape: const CircleBorder(),
+                        ),
+                        child: const SizedBox.square(dimension: 5),
+                      ),
+                  ],
                 ),
-                const IconTile(icon: QuoinIcons.phone),
+                const _DeviceTile(icon: QuoinIcons.phone),
               ],
             ),
           ),
           const SizedBox(height: QuoinSpace.section),
           Semantics(
             header: true,
-            child: Text(l10n.pairIntroTitle, style: type.title),
+            child: Text(
+              l10n.pairIntroTitle,
+              textAlign: TextAlign.center,
+              style: type.heading,
+            ),
           ),
-          const SizedBox(height: QuoinSpace.s),
+          const SizedBox(height: QuoinSpace.row),
           Text(
             l10n.pairIntroBody,
-            style: type.secondary.copyWith(color: c.body),
+            textAlign: TextAlign.center,
+            style: type.secondary.copyWith(color: c.muted),
           ),
           const SizedBox(height: QuoinSpace.block),
           StepList(steps: _steps(l10n, current: 1)),
@@ -184,13 +205,15 @@ class _PairPageState extends ConsumerState<PairPage> {
         ),
       ),
       _Step.checking => QuoinPage(
-        title: l10n.syncPair,
-        subheader: stepOf(2),
+        title: '',
+        leading: QuoinCircleButton.close(context),
+        center: stepOf(2),
         body: _Busy(text: l10n.pairChecking),
       ),
       _Step.name || _Step.waiting => QuoinPage.list(
-        title: l10n.syncPair,
-        subheader: stepOf(3),
+        title: '',
+        leading: QuoinCircleButton.close(context),
+        center: stepOf(3),
         actions: [
           if (_step == _Step.name) ...[
             FilledButton(
@@ -349,4 +372,28 @@ class _Busy extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// One end of the pairing, drawn as an outlined tile.
+class _DeviceTile extends StatelessWidget {
+  const _DeviceTile({required this.icon});
+
+  final QuoinIconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = QuoinColors.of(context);
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: c.border),
+        ),
+      ),
+      child: SizedBox.square(
+        dimension: 64,
+        child: Center(child: QuoinIcon(icon, color: c.body)),
+      ),
+    );
+  }
 }

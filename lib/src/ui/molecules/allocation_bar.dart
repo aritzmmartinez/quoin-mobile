@@ -23,9 +23,7 @@ class AllocationSegment {
 class AllocationBar extends StatelessWidget {
   const AllocationBar({super.key, required this.segments});
 
-  static const double height = 10;
-  static const _round = Radius.circular(height / 2);
-  static const _square = Radius.circular(QuoinSpace.xxs);
+  static const double height = 64;
 
   final List<AllocationSegment> segments;
 
@@ -40,29 +38,9 @@ class AllocationBar extends StatelessWidget {
         s.unclassified ? null : ramp[(rank++).clamp(0, ramp.length - 1)],
     ];
     BoxDecoration paint(int i, BorderRadius radius) => BoxDecoration(
-      color: fills[i],
+      color: fills[i] ?? c.borderSubtle,
       border: fills[i] == null ? Border.all(color: c.border) : null,
       borderRadius: radius,
-    );
-
-    Widget legendItem(int i) => Row(
-      spacing: QuoinSpace.s,
-      children: [
-        DecoratedBox(
-          decoration: paint(i, BorderRadius.circular(QuoinSpace.xxs)),
-          child: const SizedBox.square(dimension: QuoinSpace.s),
-        ),
-        Expanded(
-          child: Text(
-            segments[i].label,
-            style: type.secondary.copyWith(color: c.body),
-          ),
-        ),
-        Text(
-          segments[i].percent,
-          style: type.secondary.mono.copyWith(color: c.text),
-        ),
-      ],
     );
 
     return Semantics(
@@ -71,13 +49,13 @@ class AllocationBar extends StatelessWidget {
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: QuoinSpace.m,
+        spacing: QuoinSpace.card,
         children: [
           SizedBox(
             height: height,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: QuoinSpace.xxs,
+              spacing: QuoinSpace.xs,
               children: [
                 for (final (i, s) in segments.indexed)
                   Expanded(
@@ -85,54 +63,35 @@ class AllocationBar extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: paint(
                         i,
-                        BorderRadiusDirectional.horizontal(
-                          start: i == 0 ? _round : _square,
-                          end: i == segments.length - 1 ? _round : _square,
-                        ).resolve(Directionality.of(context)),
+                        BorderRadius.circular(QuoinRadius.tile),
                       ),
                     ),
                   ),
               ],
             ),
           ),
-          LayoutBuilder(
-            builder: (context, box) {
-              final half = (box.maxWidth - QuoinSpace.card) / 2;
-              final columns = segments.every((s) => _fitsLine(context, s, half))
-                  ? 2
-                  : 1;
-              final width = columns == 2 ? half : box.maxWidth;
-              return Wrap(
-                spacing: QuoinSpace.card,
-                runSpacing: QuoinSpace.s,
-                children: [
-                  for (var i = 0; i < segments.length; i++)
-                    SizedBox(width: width, child: legendItem(i)),
-                ],
-              );
-            },
-          ),
+          for (final (i, s) in segments.indexed)
+            Row(
+              spacing: QuoinSpace.row,
+              children: [
+                DecoratedBox(
+                  decoration: paint(i, BorderRadius.circular(QuoinSpace.row)),
+                  child: const SizedBox.square(dimension: QuoinSpace.row),
+                ),
+                Expanded(
+                  child: Text(
+                    s.label,
+                    style: type.row.copyWith(
+                      color: c.body,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+                Text(s.percent, style: type.row.mono.copyWith(color: c.text)),
+              ],
+            ),
         ],
       ),
     );
-  }
-
-  bool _fitsLine(BuildContext context, AllocationSegment s, double width) {
-    final type = QuoinType.of(context);
-    final painter = TextPainter(
-      text: TextSpan(
-        style: DefaultTextStyle.of(context).style,
-        children: [
-          TextSpan(text: s.label, style: type.secondary),
-          TextSpan(text: s.percent, style: type.secondary.mono),
-        ],
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final room = width - QuoinSpace.s * 3;
-    final fits = painter.width <= room;
-    painter.dispose();
-    return fits;
   }
 }
