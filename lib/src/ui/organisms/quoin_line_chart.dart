@@ -29,8 +29,11 @@ class QuoinLineChart extends StatefulWidget {
     this.reference,
     this.onScrub,
     this.onMarkTap,
+    this.secondary,
+    this.showExtremes = true,
     this.height = 176,
-  }) : assert(points.length >= 2);
+  }) : assert(points.length >= 2),
+       assert(secondary == null || secondary.length == points.length);
 
   final List<DayValue> points;
   final String semanticLabel;
@@ -39,6 +42,8 @@ class QuoinLineChart extends StatefulWidget {
   final ChartReference? reference;
   final ValueChanged<DayValue?>? onScrub;
   final ValueChanged<ChartMark>? onMarkTap;
+  final List<DayValue>? secondary;
+  final bool showExtremes;
   final double height;
 
   @override
@@ -136,8 +141,9 @@ class _QuoinLineChartState extends State<QuoinLineChart>
         : reference.value > widget.points[probe.high].value
         ? _Side.above
         : _Side.below;
-    final top = band + (side == _Side.above ? band : 0);
-    final bottom = band + (side == _Side.below ? band : 0);
+    final extremes = widget.showExtremes ? band : 0.0;
+    final top = extremes + (side == _Side.above ? band : 0);
+    final bottom = extremes + (side == _Side.below ? band : 0);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -148,7 +154,11 @@ class _QuoinLineChartState extends State<QuoinLineChart>
           width - 2 * _inset,
           widget.height,
         );
-        final geometry = LineChartGeometry(widget.points, plot);
+        final geometry = LineChartGeometry(
+          widget.points,
+          plot,
+          also: widget.secondary ?? const [],
+        );
         _geometry = geometry;
         return Semantics(
           container: true,
@@ -175,6 +185,8 @@ class _QuoinLineChartState extends State<QuoinLineChart>
                   marks: widget.marks,
                   reference: reference,
                   side: side,
+                  secondary: widget.secondary,
+                  showExtremes: widget.showExtremes,
                   formatValue: widget.formatValue,
                   onMarkTap: widget.onMarkTap,
                   markTarget: _markTarget,
@@ -204,6 +216,8 @@ class _LineChartPainter extends CustomPainter {
     required this.marks,
     required this.reference,
     required this.side,
+    required this.secondary,
+    required this.showExtremes,
     required this.formatValue,
     required this.onMarkTap,
     required this.markTarget,
@@ -221,6 +235,8 @@ class _LineChartPainter extends CustomPainter {
   final List<ChartMark> marks;
   final ChartReference? reference;
   final _Side? side;
+  final List<DayValue>? secondary;
+  final bool showExtremes;
   final String Function(Dec value) formatValue;
   final ValueChanged<ChartMark>? onMarkTap;
   final double markTarget;
@@ -246,8 +262,9 @@ class _LineChartPainter extends CustomPainter {
         Paint()..color = Color.fromRGBO(0, 0, 0, t),
       );
     }
+    _paintSecondary(canvas);
     _paintReference(canvas, size);
-    _paintExtremes(canvas, size);
+    if (showExtremes) _paintExtremes(canvas, size);
     _paintMarks(canvas);
     if (from != null) canvas.restore();
     _paintScrub(canvas);
@@ -376,6 +393,37 @@ class _LineChartPainter extends CustomPainter {
     }
   }
 
+  void _paintSecondary(Canvas canvas) {
+    final points = secondary;
+    if (points == null) return;
+    final steps = Path();
+    var y = geometry.yOf(points.first.value);
+    steps.moveTo(plot.left, y);
+    for (final (i, p) in points.indexed.skip(1)) {
+      if (p.value == points[i - 1].value) continue;
+      final x = geometry.xAt(i);
+      steps.lineTo(x, y);
+      y = geometry.yOf(p.value);
+      steps.lineTo(x, y);
+    }
+    steps.lineTo(plot.right, y);
+    const dash = 3.0;
+    const gap = 4.0;
+    final dashed = Path();
+    for (final metric in steps.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += dash + gap) {
+        dashed.addPath(metric.extractPath(d, d + dash), Offset.zero);
+      }
+    }
+    canvas.drawPath(
+      dashed,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = colors.faint,
+    );
+  }
+
   void _dashed(Canvas canvas, double y) {
     const dash = 4.0;
     const gap = 4.0;
@@ -492,6 +540,8 @@ class _LineChartPainter extends CustomPainter {
       !identical(old.marks, marks) ||
       old.reference?.value != reference?.value ||
       old.reference?.label != reference?.label ||
+      !identical(old.secondary, secondary) ||
+      old.showExtremes != showExtremes ||
       old.colors != colors ||
       old.style != style ||
       old.scaler != scaler;

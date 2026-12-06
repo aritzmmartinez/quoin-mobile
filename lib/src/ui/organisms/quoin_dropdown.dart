@@ -14,12 +14,14 @@ class QuoinDropdown<T> extends StatelessWidget {
     required this.options,
     required this.value,
     required this.onChanged,
+    this.icon,
   });
 
   final String label;
   final List<QuoinChoice<T>> options;
   final T value;
   final ValueChanged<T> onChanged;
+  final QuoinIconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,8 @@ class QuoinDropdown<T> extends StatelessWidget {
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
-        child: Center(
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
           widthFactor: 1,
           child: Material(
             color: c.surface,
@@ -59,6 +62,8 @@ class QuoinDropdown<T> extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: QuoinSpace.xs,
                   children: [
+                    if (icon case final icon?)
+                      QuoinIcon(icon, size: QuoinIconSize.small, color: c.body),
                     Flexible(
                       child: Text(
                         shown,

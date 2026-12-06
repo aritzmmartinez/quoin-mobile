@@ -9,6 +9,10 @@ abstract interface class PortfolioRepository {
 
   Future<Result<PriceSeries?>> priceSeries(String instrumentId);
 
+  Future<Result<Map<String, List<PriceSnapshot>>>> priceHistories(
+    List<String> instrumentIds,
+  );
+
   /// Debug builds only.
   Future<Result<void>> loadSample(DateTime now);
 

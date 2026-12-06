@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'package:quoin/src/core/theme/quoin_colors.dart';
-import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
-import 'package:quoin/src/ui/atoms/quoin_icon.dart';
+import 'package:quoin/src/ui/atoms/quoin_circle_button.dart';
 
 class QuoinPage extends StatelessWidget {
   const QuoinPage({
@@ -13,6 +12,8 @@ class QuoinPage extends StatelessWidget {
     required Widget this.body,
     this.leading,
     this.trailing,
+    this.subtitle,
+    this.center,
     this.subheader,
     this.actions = const [],
     this.onRefresh,
@@ -27,6 +28,8 @@ class QuoinPage extends StatelessWidget {
     required List<Widget> this.children,
     this.leading,
     this.trailing,
+    this.subtitle,
+    this.center,
     this.subheader,
     this.actions = const [],
     this.onRefresh,
@@ -43,6 +46,8 @@ class QuoinPage extends StatelessWidget {
     required IndexedWidgetBuilder this.itemBuilder,
     this.leading,
     this.trailing,
+    this.subtitle,
+    this.center,
     this.subheader,
     this.actions = const [],
     this.onRefresh,
@@ -57,6 +62,8 @@ class QuoinPage extends StatelessWidget {
   final IndexedWidgetBuilder? itemBuilder;
   final Widget? leading;
   final Widget? trailing;
+  final Widget? subtitle;
+  final Widget? center;
   final Widget? subheader;
   final List<Widget> actions;
   final bool card;
@@ -66,61 +73,139 @@ class QuoinPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final canPop = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     final leading =
-        this.leading ??
-        (canPop
-            ? IconButton(
-                icon: const QuoinIcon(QuoinIcons.back),
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null);
+        this.leading ?? (canPop ? QuoinCircleButton.back(context) : null);
     final bottom = actions.isEmpty ? MediaQuery.paddingOf(context).bottom : 0.0;
     return SafeArea(
       bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              leading == null ? QuoinSpace.gutter : QuoinSpace.xs,
-              QuoinSpace.m,
-              trailing == null ? QuoinSpace.gutter : QuoinSpace.s,
-              subheader == null ? QuoinSpace.gutter : QuoinSpace.s,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: kMinInteractiveDimension,
-              ),
-              child: Row(
-                children: [
-                  ?leading,
-                  Expanded(
-                    child: title.isEmpty
-                        ? const SizedBox.shrink()
-                        : Semantics(
-                            header: true,
-                            child: Text(
-                              title,
-                              style: QuoinType.of(context).title,
-                            ),
-                          ),
-                  ),
-                  ?trailing,
-                ],
-              ),
-            ),
-          ),
-          if (subheader case final subheader?)
+          if (leading != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 QuoinSpace.gutter,
-                0,
+                QuoinSpace.s,
                 QuoinSpace.gutter,
-                QuoinSpace.m,
+                0,
+              ),
+              child: Row(
+                spacing: QuoinSpace.m,
+                children: [
+                  leading,
+                  if (center case final center?) ...[
+                    Expanded(
+                      child: Center(
+                        child: DefaultTextStyle.merge(
+                          style: QuoinType.of(context).secondary
+                              .copyWith(color: QuoinColors.of(context).muted),
+                          textAlign: TextAlign.center,
+                          child: center,
+                        ),
+                      ),
+                    ),
+                    trailing ?? const SizedBox(width: QuoinCircleButton.extent),
+                  ] else if (trailing case final trailing?)
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: trailing,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          if (title.isNotEmpty ||
+              subtitle != null ||
+              (leading == null && trailing != null))
+            Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                QuoinSpace.gutter,
+                leading == null ? QuoinSpace.m : QuoinSpace.card,
+                leading != null || trailing == null
+                    ? QuoinSpace.gutter
+                    : QuoinSpace.s,
+                subheader == null ? QuoinSpace.section : QuoinSpace.s,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: QuoinSpace.xs,
+                      children: [
+                        if (title.isNotEmpty)
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: QuoinType.of(context).heading,
+                            ),
+                          ),
+                        if (subtitle case final subtitle?)
+                          DefaultTextStyle.merge(
+                            style: QuoinType.of(context).secondary
+                                .copyWith(color: QuoinColors.of(context).muted),
+                            child: subtitle,
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (leading == null) ?trailing,
+                ],
+              ),
+            ),
+          if (leading != null &&
+              title.isEmpty &&
+              subtitle == null &&
+              subheader == null)
+            const SizedBox(height: QuoinSpace.card),
+          if (subheader case final subheader?)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                QuoinSpace.gutter,
+                title.isEmpty ? QuoinSpace.card : 0,
+                QuoinSpace.gutter,
+                title.isEmpty ? QuoinSpace.block : QuoinSpace.m,
               ),
               child: subheader,
             ),
-          Expanded(child: _refreshable(_content(context, bottom))),
+          Expanded(
+            child: actions.isEmpty
+                ? _refreshable(_content(context, bottom))
+                : Stack(
+                    children: [
+                      _refreshable(_content(context, bottom)),
+                      // The list runs into the buttons rather than stopping
+                      // dead at them, so more below still shows.
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: IgnorePointer(
+                          child: ExcludeSemantics(
+                            child: SizedBox(
+                              height: QuoinSpace.block,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      QuoinColors.of(context).bg
+                                          .withValues(alpha: 0),
+                                      QuoinColors.of(context).bg,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
           if (actions.isNotEmpty) _Actions(actions: actions),
         ],
       ),
@@ -136,7 +221,7 @@ class QuoinPage extends StatelessWidget {
       QuoinSpace.gutter,
       0,
       QuoinSpace.gutter,
-      QuoinSpace.gutter + bottom,
+      (actions.isEmpty ? QuoinSpace.gutter : QuoinSpace.block) + bottom,
     );
     return switch ((children, itemBuilder)) {
       (null, _) when onRefresh != null => LayoutBuilder(
@@ -222,12 +307,8 @@ class _Actions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: QuoinColors.of(context).borderSubtle),
-        ),
-      ),
+    return SafeArea(
+      top: false,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           QuoinSpace.gutter,

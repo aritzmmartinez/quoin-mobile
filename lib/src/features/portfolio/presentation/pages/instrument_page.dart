@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:quoin_core/quoin_core.dart' show Instrument;
 
 import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
@@ -21,8 +22,9 @@ import 'package:quoin/src/features/portfolio/presentation/widgets/result_view.da
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 import 'package:quoin/src/features/settings/presentation/widgets/kraken_prices_sheet.dart';
 import 'package:quoin/src/ui/atoms/display_figure.dart';
-import 'package:quoin/src/ui/atoms/instrument_icon.dart';
 import 'package:quoin/src/ui/atoms/marked_span.dart';
+import 'package:quoin/src/ui/atoms/instrument_icon.dart';
+import 'package:quoin/src/ui/atoms/quoin_link_pill.dart';
 import 'package:quoin/src/ui/molecules/empty_state.dart';
 import 'package:quoin/src/ui/molecules/notice_row.dart';
 import 'package:quoin/src/ui/molecules/settings_row.dart';
@@ -51,7 +53,42 @@ class InstrumentPage extends ConsumerWidget {
                 body: l10n.instrumentNotFound,
               ),
             )
-          : QuoinPage.list(title: '', children: _content(context, ref, detail)),
+          : QuoinPage.list(
+              title: '',
+              trailing: detail.movements.isEmpty
+                  ? null
+                  : QuoinLinkPill(
+                      icon: QuoinIcons.movements,
+                      label: l10n.movementsTitle,
+                      onTap: () => context.push(
+                        Routes.movementsOf(detail.instrument.id),
+                      ),
+                    ),
+              children: _content(context, ref, detail),
+            ),
+    );
+  }
+
+  Widget _meta(BuildContext context, Instrument i) {
+    final l10n = AppLocalizations.of(context);
+    final type = QuoinType.of(context);
+    final typeLabel = l10n.instrumentType(i.type);
+    final category = switch (i.exposureKind) {
+      null => null,
+      final kind => categoryLabel(l10n, kind.code),
+    };
+    final isin = i.type == 'CRYPTO' ? null : i.id;
+    return Text.rich(
+      TextSpan(
+        text: [
+          typeLabel,
+          if (category != null && category != typeLabel) category,
+          if (isin != null) '',
+        ].join(' · '),
+        children: [
+          if (isin != null) TextSpan(text: isin, style: type.secondary.mono),
+        ],
+      ),
     );
   }
 
@@ -71,12 +108,6 @@ class InstrumentPage extends ConsumerWidget {
     final marketValue = value?.marketValue;
     final pnl = value?.unrealizedPnL;
     final firstBuy = d.firstBuy;
-    final typeLabel = l10n.instrumentType(i.type);
-    final category = switch (i.exposureKind) {
-      null => null,
-      final kind => categoryLabel(l10n, kind.code),
-    };
-    final isin = i.type == 'CRYPTO' ? null : i.id;
     final crypto = i.type == 'CRYPTO';
     final kraken = ref.watch(krakenPricesProvider);
     final chartResult = ref.watch(instrumentChartProvider(i.id)).value;
@@ -98,22 +129,18 @@ class InstrumentPage extends ConsumerWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: QuoinSpace.xxs,
+              spacing: QuoinSpace.xs,
               children: [
-                Semantics(header: true, child: Text(i.name, style: type.title)),
-                Text.rich(
-                  TextSpan(
-                    text: [
-                      typeLabel,
-                      if (category != null && category != typeLabel) category,
-                      if (isin != null) '',
-                    ].join(' · '),
-                    children: [
-                      if (isin != null)
-                        TextSpan(text: isin, style: type.secondary.mono),
-                    ],
+                Semantics(
+                  header: true,
+                  child: Text(
+                    i.name,
+                    style: type.title.copyWith(fontWeight: FontWeight.w500),
                   ),
+                ),
+                DefaultTextStyle.merge(
                   style: type.secondary.copyWith(color: c.muted),
+                  child: _meta(context, i),
                 ),
               ],
             ),
@@ -209,7 +236,7 @@ class InstrumentPage extends ConsumerWidget {
           style: type.secondary.copyWith(color: c.muted),
         ),
       if (held) ...[
-        const SizedBox(height: QuoinSpace.section),
+        QuoinSectionLabel.heading(l10n.instrumentPosition),
         FactGrid(
           facts: [
             (
@@ -268,9 +295,9 @@ class InstrumentPage extends ConsumerWidget {
       if (d.movements.isNotEmpty) ...[
         QuoinSectionLabel.heading(
           l10n.movementsTitle,
-          action: TextButton(
-            onPressed: () => context.push(Routes.movementsOf(i.id)),
-            child: Text(l10n.seeAll),
+          action: QuoinLinkPill(
+            label: l10n.seeAll,
+            onTap: () => context.push(Routes.movementsOf(i.id)),
           ),
         ),
         for (final m in d.movements.take(_recentMovements))

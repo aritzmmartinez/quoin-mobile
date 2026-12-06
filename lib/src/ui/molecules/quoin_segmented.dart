@@ -20,8 +20,8 @@ class QuoinSegmented<T> extends StatelessWidget {
 
   final ValueListenable<double>? position;
 
-  static const _minHeight = 40.0;
-  static const _inset = 3.0;
+  static const _segment = 32.0;
+  static const _inset = 4.0;
 
   @override
   Widget build(BuildContext context) => switch (position) {
@@ -44,10 +44,8 @@ class QuoinSegmented<T> extends StatelessWidget {
         Color.lerp(c.muted, c.onAccent, (1 - (at - i).abs()).clamp(0.0, 1.0))!;
 
     return Container(
-      constraints: const BoxConstraints(minHeight: _minHeight),
       padding: const EdgeInsets.all(_inset),
       decoration: ShapeDecoration(
-        color: c.surface,
         shape: StadiumBorder(side: BorderSide(color: c.border)),
       ),
       child: Stack(
@@ -85,16 +83,19 @@ class QuoinSegmented<T> extends StatelessWidget {
                         onTap: () => onChanged(value),
                         child: Container(
                           constraints: const BoxConstraints(
-                            minHeight: _minHeight - 2 * _inset,
+                            minHeight: _segment,
                           ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: QuoinSpace.s,
-                            vertical: QuoinSpace.tight,
+                            vertical: QuoinSpace.xxs,
                           ),
                           alignment: Alignment.center,
                           child: AnimatedDefaultTextStyle(
                             duration: duration,
-                            style: type.control.copyWith(
+                            style: type.secondary.copyWith(
+                              fontWeight: i == index
+                                  ? FontWeight.w500
+                                  : FontWeight.w400,
                               color: t == null
                                   ? (i == index ? c.onAccent : c.muted)
                                   : labelColor(i),

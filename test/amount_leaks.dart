@@ -20,9 +20,7 @@ Future<Set<String>> knownAmounts(WidgetTester tester) async {
   const format = QuoinFormat('es');
   String money(Money? m) => m == null
       ? ''
-      : format
-            .money(m.isNegative ? m.negate() : m)
-            .replaceAll(' €', '');
+      : format.money(m.isNegative ? m.negate() : m).replaceAll(' €', '');
   String quantity(Dec q) => format.quantity(q.abs());
 
   final overview = switch (await scope.read(portfolioOverviewProvider.future)) {

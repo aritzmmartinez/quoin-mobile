@@ -59,3 +59,25 @@ List<MovementMonth> byMonth(List<Movement> rows, String zone) {
   }
   return months;
 }
+
+typedef YearCash = ({Money deposited, Money withdrawn, Money income});
+
+YearCash yearCashOf(List<Movement> rows, int year, String zone) {
+  var deposited = Money.zero;
+  var withdrawn = Money.zero;
+  var income = Money.zero;
+  for (final m in rows) {
+    final amount = m.amount;
+    if (amount == null || m.isSwap) continue;
+    if (calendarDateOf(m.ts, zone).year != year) continue;
+    switch (m.type) {
+      case 'DEPOSIT':
+        deposited = deposited.add(amount.isNegative ? amount.negate() : amount);
+      case 'WITHDRAWAL':
+        withdrawn = withdrawn.add(amount.isNegative ? amount.negate() : amount);
+      case 'DIVIDEND' || 'INTEREST':
+        income = income.add(amount);
+    }
+  }
+  return (deposited: deposited, withdrawn: withdrawn, income: income);
+}

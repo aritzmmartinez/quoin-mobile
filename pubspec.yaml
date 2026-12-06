@@ -62,6 +62,8 @@ flutter:
           weight: 600
     - family: GeistMono
       fonts:
+        - asset: assets/fonts/GeistMono-ExtraLight.ttf
+          weight: 200
         - asset: assets/fonts/GeistMono-Regular.ttf
           weight: 400
         - asset: assets/fonts/GeistMono-Medium.ttf

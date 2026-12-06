@@ -19,7 +19,7 @@ class ChartMark {
 }
 
 class LineChartGeometry {
-  LineChartGeometry(this.points, this.plot)
+  LineChartGeometry(this.points, this.plot, {this.also = const []})
     : assert(points.length >= 2),
       high = _extreme(points, (a, b) => a > b),
       low = _extreme(points, (a, b) => a < b);
@@ -28,9 +28,16 @@ class LineChartGeometry {
   final Rect plot;
   final int high;
   final int low;
+  final List<DayValue> also;
 
-  late final double _top = points[high].value.toDouble();
-  late final double _bottom = points[low].value.toDouble();
+  late final double _top = [
+    points[high].value,
+    for (final p in also) p.value,
+  ].reduce((a, b) => a > b ? a : b).toDouble();
+  late final double _bottom = [
+    points[low].value,
+    for (final p in also) p.value,
+  ].reduce((a, b) => a < b ? a : b).toDouble();
   late final Map<String, int> _index = {
     for (final (i, p) in points.indexed) p.day: i,
   };

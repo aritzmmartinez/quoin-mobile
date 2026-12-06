@@ -7,13 +7,16 @@ import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/core/error/result.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/core/l10n/residence_name.dart';
+import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_icons.dart';
+import 'package:quoin/src/core/theme/quoin_type.dart';
+import 'package:quoin/src/ui/atoms/quoin_mark.dart';
+import 'package:quoin/src/ui/molecules/quoin_segmented.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
-import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 import 'package:quoin/src/features/settings/presentation/widgets/kraken_prices_sheet.dart';
-import 'package:quoin/src/features/settings/presentation/widgets/privacy_sheet.dart';
+import 'package:quoin/src/features/settings/presentation/widgets/privacy_section.dart';
 import 'package:quoin/src/features/settings/presentation/widgets/residence_sheet.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_settings_section.dart';
 import 'package:quoin/src/ui/molecules/settings_row.dart';
@@ -32,11 +35,6 @@ class SettingsPage extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     final version = ref.watch(appVersionProvider).value;
     final kraken = ref.watch(krakenPricesProvider);
-    final privacy = privacySummary(
-      l10n,
-      hidden: ref.watch(amountsHiddenProvider),
-      lock: ref.watch(appLockSettingsProvider),
-    );
     final residence = switch (ref.watch(residenceProvider).value) {
       Ok(:final value) => value,
       Err() || null => null,
@@ -56,13 +54,27 @@ class SettingsPage extends ConsumerWidget {
     return QuoinPage.list(
       title: l10n.tabSettings,
       children: [
+        _AppHeader(version: version),
+        const SizedBox(height: QuoinSpace.section),
+        const SyncSettingsSection(),
+        const SizedBox(height: QuoinSpace.section),
         SettingsSection(
           title: l10n.settingsPreferences,
           rows: [
             SettingsRow(
-              icon: QuoinIcons.currency,
-              label: l10n.settingsCurrency,
-              comingSoon: true,
+              icon: QuoinIcons.theme,
+              label: l10n.settingsTheme,
+              control: QuoinSegmented<ThemeMode>(
+                segments: [
+                  for (final MapEntry(:key, :value) in themes.entries)
+                    (key, value),
+                ],
+                selected: themeMode,
+                onChanged: (mode) => _save(
+                  context,
+                  ref.read(themeModeProvider.notifier).set(mode),
+                ),
+              ),
             ),
             SettingsRow(
               icon: QuoinIcons.language,
@@ -80,82 +92,52 @@ class SettingsPage extends ConsumerWidget {
               ),
             ),
             SettingsRow(
-              icon: QuoinIcons.theme,
-              label: l10n.settingsTheme,
-              value: themes[themeMode],
-              onTap: () => _choose(
-                context,
-                title: l10n.settingsTheme,
-                options: themes,
-                current: themeMode,
-                onSelected: (mode) => _save(
-                  context,
-                  ref.read(themeModeProvider.notifier).set(mode),
-                ),
-              ),
-            ),
-            SettingsRow(
-              icon: QuoinIcons.privacy,
-              label: l10n.settingsPrivacy,
-              value: privacy,
-              onTap: () => openPrivacy(context),
+              icon: QuoinIcons.currency,
+              label: l10n.settingsCurrency,
+              comingSoon: true,
             ),
           ],
         ),
-        const SizedBox(height: QuoinSpace.gutter),
+        const SizedBox(height: QuoinSpace.section),
+        const PrivacySection(),
+        const SizedBox(height: QuoinSpace.section),
         SettingsSection(
-          title: l10n.settingsPortfolio,
+          title: l10n.settingsData,
           rows: [
             SettingsRow(
               icon: QuoinIcons.crypto,
               label: l10n.settingsKrakenPrices,
               subtitle: l10n.krakenAttribution,
-              value: kraken ? l10n.krakenOn : l10n.krakenOff,
-              onTap: () => openKrakenPrices(context, ref),
+              toggled: kraken,
+              onToggle: (on) => on
+                  ? openKrakenPrices(context, ref)
+                  : _save(
+                      context,
+                      ref.read(krakenPricesProvider.notifier).set(false),
+                    ),
             ),
-            SettingsRow(
-              icon: QuoinIcons.dataSources,
-              label: l10n.settingsDataSources,
-              comingSoon: true,
-            ),
-            SettingsRow(
-              icon: QuoinIcons.concentration,
-              label: l10n.settingsConcentration,
-              comingSoon: true,
-            ),
-          ],
-        ),
-        const SizedBox(height: QuoinSpace.gutter),
-        SettingsSection(
-          title: l10n.settingsTax,
-          rows: [
             SettingsRow(
               icon: QuoinIcons.residence,
               label: l10n.settingsResidence,
-              value: residence == null ? null : residenceName(l10n, residence),
+              subtitle: residence == null
+                  ? null
+                  : residenceName(l10n, residence),
               onTap: residence == null
                   ? null
                   : () => _chooseResidence(context, ref, residence),
             ),
+            SettingsRow(
+              icon: QuoinIcons.upload,
+              label: l10n.importCsv,
+              subtitle: l10n.settingsImportBrokers,
+              onTap: () => context.push(Routes.import),
+            ),
           ],
         ),
-        const SizedBox(height: QuoinSpace.gutter),
-        const SyncSettingsSection(),
-        const SizedBox(height: QuoinSpace.gutter),
+        const SizedBox(height: QuoinSpace.section),
         SettingsSection(
           title: l10n.settingsAbout,
           rows: [
-            SettingsRow(
-              icon: QuoinIcons.version,
-              label: l10n.settingsVersion,
-              value: version,
-              valueIsFigure: true,
-            ),
-            SettingsRow(
-              icon: QuoinIcons.license,
-              label: l10n.settingsLicense,
-              value: l10n.licenseName,
-            ),
             SettingsRow(
               icon: QuoinIcons.thirdPartyLicenses,
               label: l10n.settingsThirdPartyLicenses,
@@ -164,7 +146,7 @@ class SettingsPage extends ConsumerWidget {
           ],
         ),
         if (kDebugMode) ...[
-          const SizedBox(height: QuoinSpace.gutter),
+          const SizedBox(height: QuoinSpace.section),
           SettingsSection(
             title: 'Debug',
             rows: [
@@ -200,6 +182,43 @@ class SettingsPage extends ConsumerWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _AppHeader extends StatelessWidget {
+  const _AppHeader({required this.version});
+
+  final String? version;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final type = QuoinType.of(context);
+    return MergeSemantics(
+      child: Row(
+        spacing: QuoinSpace.m,
+        children: [
+          const QuoinMark(extent: 44),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: QuoinSpace.xxs,
+              children: [
+                Text('Quoin', style: type.subhead),
+                Text(
+                  version == null
+                      ? l10n.licenseName
+                      : l10n.settingsAppVersion(version!, l10n.licenseName),
+                  style: type.secondary.copyWith(
+                    color: QuoinColors.of(context).muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

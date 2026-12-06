@@ -13,9 +13,9 @@ import 'package:quoin/src/core/theme/quoin_colors.dart';
 class QuoinGlassLayer extends StatelessWidget {
   const QuoinGlassLayer({super.key, required this.child});
 
-  /// How much of the tint covers the backdrop. Nearly opaque on purpose: the
-  /// bar reads as a solid surface and the glass only shows at the rim.
-  static const tintOpacity = 0.82;
+  /// How much of the tint covers the backdrop: enough to keep the labels
+  /// legible over any row, little enough that what scrolls under shows.
+  static const tintOpacity = 0.55;
 
   final Widget child;
 

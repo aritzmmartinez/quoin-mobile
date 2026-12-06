@@ -39,13 +39,22 @@ PortfolioOverview overviewOf(PortfolioLedger ledger, DateTime now) {
         ),
   ], HoldingOrder.value);
   final byId = {for (final h in holdings) h.instrumentId: h};
+  final atCost = {
+    for (final p in positions)
+      if (p.isOpen && marketValues[p.instrumentId]?.marketValue == null)
+        p.instrumentId: MarketValue(marketValue: p.costBasis),
+  };
   final unconvertible = unconvertibleInstrumentIds(ledger.events);
 
   return PortfolioOverview(
     hasLedger: ledger.events.isNotEmpty,
     summary: computePortfolioSummary(positions, marketValues),
     holdings: holdings,
-    allocation: computeAllocation(positions, marketValues, categories),
+    allocation: computeAllocation(positions, {
+      ...marketValues,
+      ...atCost,
+    }, categories),
+    allocationAtCost: atCost.length,
     top: [
       for (final row in computeTopPositions(
         positions,

@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quoin/src/core/theme/quoin_icons.dart';
-import 'package:quoin/src/ui/atoms/quoin_card.dart';
-import 'package:quoin/src/ui/atoms/quoin_icon.dart';
+import 'package:quoin/src/features/tax/presentation/pages/realized_page.dart';
 import 'package:quoin/src/ui/organisms/quoin_bottom_bar.dart';
 
 import '../../helpers.dart';
 
 void main() {
-  testWidgets('only a tool that opens something has a chevron', (tester) async {
-    await pumpApp(tester, prefs: {'locale': 'es'});
+  testWidgets('the year sums up the tax, and the tools are still to come', (
+    tester,
+  ) async {
+    await pumpApp(tester, prefs: {'locale': 'es'}, sample: true);
     await tester.tap(
       find.descendant(
         of: find.byType(QuoinBottomBar),
@@ -17,16 +17,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final chevrons = find.byWidgetPredicate(
-      (w) => w is QuoinIcon && w.icon == QuoinIcons.chevronRight,
+    expect(find.textContaining('Realizado y fiscal'), findsOneWidget);
+    expect(find.text('Ganancias y pérdidas'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Proyección'),
+      200,
+      scrollable: verticalLists.first,
     );
-    expect(chevrons, findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.ancestor(of: chevrons, matching: find.byType(QuoinCard)),
-        matching: find.text('Realizado'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Próximamente'), findsNWidgets(4));
+
+    await tester.tap(find.text('Ventas'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RealizedPage), findsOneWidget);
   });
 }

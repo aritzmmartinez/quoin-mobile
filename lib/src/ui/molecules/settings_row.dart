@@ -20,6 +20,7 @@ class SettingsRow extends StatelessWidget {
     this.inset = true,
     this.toggled,
     this.onToggle,
+    this.control,
   }) : assert(!comingSoon || onTap == null),
        assert(toggled == null || (onTap == null && value == null));
 
@@ -32,6 +33,7 @@ class SettingsRow extends StatelessWidget {
   final bool valueIsFigure;
   final bool inset;
   final bool? toggled;
+  final Widget? control;
   final ValueChanged<bool>? onToggle;
 
   @override
@@ -54,7 +56,7 @@ class SettingsRow extends StatelessWidget {
             maxLines: stacked ? null : 1,
             overflow: stacked ? null : TextOverflow.ellipsis,
             style: (valueIsFigure ? type.secondary.mono : type.secondary)
-                .copyWith(color: c.muted),
+                .copyWith(color: c.body),
           );
     final label = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,55 +80,66 @@ class SettingsRow extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: inset ? QuoinSpace.card : 0,
-              vertical: QuoinSpace.m,
+              horizontal: inset ? QuoinSpace.m : 0,
+              vertical: 13,
             ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: QuoinSpace.section),
-              child: Row(
-                spacing: QuoinSpace.m,
-                children: [
-                  if (icon case final icon?)
-                    QuoinIcon(
-                      icon,
-                      size: QuoinIconSize.row,
-                      color: comingSoon ? c.faint : c.muted,
-                    ),
-                  if (stacked)
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: QuoinSpace.tight,
-                        children: [
-                          label,
-                          ?valueText,
-                          if (comingSoon) const _ComingSoonBadge(),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    Expanded(child: label),
-                    if (valueText != null)
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: QuoinSpace.row,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: QuoinSpace.section,
+                  ),
+                  child: Row(
+                    spacing: QuoinSpace.m,
+                    children: [
+                      if (icon case final icon?)
+                        ExcludeSemantics(
+                          child: QuoinIcon(
+                            icon,
+                            size: QuoinIconSize.row,
+                            color: comingSoon ? c.faint : c.muted,
+                          ),
                         ),
-                        child: valueText,
-                      ),
-                    if (comingSoon) const _ComingSoonBadge(),
-                  ],
-                  if (toggled != null)
-                    ExcludeSemantics(
-                      child: Switch(value: toggled, onChanged: onToggle),
-                    )
-                  else if (onTap != null)
-                    QuoinIcon(
-                      QuoinIcons.chevronRight,
-                      size: QuoinIconSize.small,
-                      color: c.faint,
-                    ),
-                ],
-              ),
+                      if (stacked)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: QuoinSpace.tight,
+                            children: [
+                              label,
+                              ?valueText,
+                              if (comingSoon) const _ComingSoonBadge(),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        Expanded(child: label),
+                        if (valueText != null)
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                            ),
+                            child: valueText,
+                          ),
+                        if (comingSoon) const _ComingSoonBadge(),
+                      ],
+                      if (toggled != null)
+                        ExcludeSemantics(
+                          child: Switch(value: toggled, onChanged: onToggle),
+                        )
+                      else if (onTap != null)
+                        QuoinIcon(
+                          QuoinIcons.chevronRight,
+                          size: QuoinIconSize.small,
+                          color: c.faint,
+                        ),
+                    ],
+                  ),
+                ),
+                ?control,
+              ],
             ),
           ),
         ),

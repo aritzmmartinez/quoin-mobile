@@ -7,12 +7,14 @@ import 'package:http/testing.dart';
 import 'package:quoin/src/core/error/result.dart';
 import 'package:quoin/src/features/import/data/datasources/ecb_remote_datasource.dart';
 import 'package:quoin/src/features/portfolio/data/database/prices_database.dart';
-import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
+import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart'
+    hide SettingsRow;
 import 'package:quoin/src/features/portfolio/data/datasources/kraken_remote_datasource.dart';
 import 'package:quoin/src/features/portfolio/domain/repositories/kraken_repository.dart';
 import 'package:quoin/src/features/settings/domain/entities/preferences.dart';
 import 'package:quoin/src/features/settings/domain/repositories/settings_repository.dart';
 import 'package:quoin/src/features/settings/domain/usecases/set_kraken_prices.dart';
+import 'package:quoin/src/ui/molecules/settings_row.dart';
 import 'package:quoin/src/ui/molecules/notice_row.dart';
 import 'package:quoin/src/ui/organisms/quoin_bottom_bar.dart';
 
@@ -181,15 +183,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Precios de cripto'), findsOneWidget);
-    expect(find.text('Activados'), findsOneWidget);
+    final row = find.widgetWithText(SettingsRow, 'Precios de cripto');
+    await tester.scrollUntilVisible(row, 200, scrollable: verticalLists.first);
+    expect(tester.widget<SettingsRow>(row).toggled, isTrue);
 
-    await tester.tap(find.text('Precios de cripto'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Desactivar'));
-    await tester.pumpAndSettle();
+    await tapInList(tester, row);
 
     expect(cache.getBool('krakenPrices'), isFalse);
-    expect(find.text('Desactivados'), findsOneWidget);
+    expect(tester.widget<SettingsRow>(row).toggled, isFalse);
   });
 }

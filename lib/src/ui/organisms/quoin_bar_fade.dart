@@ -22,8 +22,12 @@ class QuoinBarFade extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [bg.withValues(alpha: 0), bg],
-                stops: const [0, 0.55],
+                colors: [
+                  bg.withValues(alpha: 0),
+                  bg.withValues(alpha: 0.45),
+                  bg.withValues(alpha: 0.8),
+                ],
+                stops: const [0, 0.5, 1],
               ),
             ),
           ),

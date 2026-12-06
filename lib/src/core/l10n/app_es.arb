@@ -20,6 +20,46 @@
   "toolTerHint": "Impacto acumulado de las comisiones de gestión",
   "toolRebalance": "Rebalanceo",
   "toolRebalanceHint": "Qué mover para alinear tu cartera al objetivo",
+  "analysisResidence": "Residencia fiscal: {name}",
+  "@analysisResidence": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisSummary": "Realizado y fiscal · {year}",
+  "@analysisSummary": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "analysisGains": "Ganancias y pérdidas",
+  "analysisIncome": "Rendimientos del ahorro",
+  "analysisTax": "Impuesto estimado",
+  "analysisHistory": "Tu historial",
+  "analysisTools": "Herramientas",
+  "analysisSales": "{count, plural, =1{1 venta cerrada desde {year}} other{{count} ventas cerradas desde {year}}}",
+  "@analysisSales": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "analysisMovements": "{count, plural, =1{1 movimiento} other{{count} movimientos}}",
+  "@analysisMovements": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "comingSoon": "Próximamente",
   "settingsPreferences": "Preferencias",
   "settingsCurrency": "Moneda de visualización (EUR)",
@@ -39,10 +79,6 @@
   "@languageEnglish": {
     "description": "Nombre del idioma en su propio idioma; igual en todos los ARB."
   },
-  "settingsPortfolio": "Cartera",
-  "settingsDataSources": "Fuentes de datos",
-  "settingsConcentration": "Umbrales de concentración",
-  "settingsTax": "Fiscalidad",
   "settingsResidence": "Residencia fiscal",
   "residenceBizkaiaDetail": "Régimen foral, NF 13/2013",
   "residenceComunDetail": "Península, Baleares, Ceuta y Melilla",
@@ -52,8 +88,19 @@
   "settingsResidenceFailed": "No se ha podido cambiar la residencia",
   "settingsResidenceFailedBody": "Sigue aplicándose la que había.",
   "settingsAbout": "Acerca de",
-  "settingsVersion": "Versión",
-  "settingsLicense": "Licencia",
+  "settingsAppVersion": "Versión {version} · {license}",
+  "@settingsAppVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsData": "Datos",
+  "settingsImportBrokers": "Trade Republic y Kraken",
   "licenseName": "AGPL-3.0",
   "settingsThirdPartyLicenses": "Licencias de terceros",
   "licenseCount": "{count, plural, =1{1 licencia} other{{count} licencias}}",
@@ -81,9 +128,75 @@
   "homeAllocation": "Distribución",
   "homePositions": "Mayores posiciones",
   "homeSeeAll": "Ver cartera",
+  "homeCost": "Coste",
+  "homeTwr": "{annual, select, true{TWR anual} other{TWR}}",
+  "@homeTwr": {
+    "description": "Annualised from a year of history; below it, the period's return, as the web.",
+    "placeholders": {
+      "annual": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMwr": "{annual, select, true{TIR anual} other{TIR}}",
+  "@homeMwr": {
+    "placeholders": {
+      "annual": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEvolution": "Evolución",
+  "homeValue": "Valor",
   "homeSinceStart": "desde el inicio",
   "@homeSinceStart": {
     "description": "Tras el resultado de Inicio: «+2111,88 € · +15,3 % desde el inicio»."
+  },
+  "homeInRange": "en {range}",
+  "@homeInRange": {
+    "description": "Tras el cambio de Inicio en un periodo: «+120,00 € · +1,2 % en 6M».",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRange": "{range, select, month{1M} halfYear{6M} year{1A} other{Todo}}",
+  "@homeRange": {
+    "description": "Chips de periodo del gráfico de Inicio.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAllocationAtCost": "Incluye {count, plural, =1{1 posición} other{{count} posiciones}} a coste",
+  "@homeAllocationAtCost": {
+    "description": "Bajo la distribución de Inicio: posiciones sin precio que cuentan por lo que costaron.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeInvested": "Aportado",
+  "@homeInvested": {
+    "description": "Leyenda de la línea discontinua del gráfico de Inicio: lo invertido en las posiciones."
+  },
+  "homeChartLabel": "Evolución del patrimonio, {period}, de {from} a {to}",
+  "@homeChartLabel": {
+    "description": "Lo que el lector de pantalla dice del gráfico de Inicio.",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
   },
   "homeWeight": "{percent} de la cartera",
   "@homeWeight": {
@@ -215,6 +328,23 @@
     },
     "description": "end es «dot» cuando la lista ya acaba en punto (Tesla Inc.), para no cerrar la frase dos veces."
   },
+  "portfolioPositions": "{count, plural, =1{1 posición} other{{count} posiciones}}",
+  "@portfolioPositions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "portfolioUnclassified": "{count, plural, =1{1 posición sin clasificar} other{{count} posiciones sin clasificar}}",
+  "@portfolioUnclassified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "portfolioAll": "Todas",
   "portfolioSort": "Ordenar",
   "portfolioSortValue": "Por valor",
   "portfolioSortGain": "Por plusvalía %",
@@ -286,6 +416,7 @@
   "importSelectAction": "Elige el CSV",
   "importSelectHint": "Súbelo tal cual lo descargas, sin abrirlo ni guardarlo con otro programa.",
   "importRecognized": "Reconocido por las columnas del fichero",
+  "importSelectBrokers": "Trade Republic o Kraken · se reconoce solo",
   "importHowTitle": "¿Cómo lo descargo?",
   "importFromApp": "Desde la app · {count, plural, =1{1 paso} other{{count} pasos}}",
   "@importFromApp": {
@@ -543,6 +674,25 @@
     }
   },
   "movementsTitle": "Movimientos",
+  "instrumentPosition": "Tu posición",
+  "movementsDeposited": "Aportado en {year}",
+  "@movementsDeposited": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "movementsWithdrawn": "Retirado en {year}",
+  "@movementsWithdrawn": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "movementsIncome": "Dividendos e intereses",
+  "movementsAll": "Todos",
   "seeAll": "Ver todos",
   "movementType": "{type, select, BUY{Compra} SELL{Venta} DIVIDEND{Dividendo} DEPOSIT{Ingreso} WITHDRAWAL{Retirada} INTEREST{Intereses} BUY_IN_KIND{Compra en especie} DIVIDEND_IN_KIND{Recompensa} SWAP{Permuta} other{{type}}}",
   "@movementType": {
@@ -670,16 +820,21 @@
   "instrumentHeld": "Tienes",
   "instrumentSales": "Ventas",
   "realizedTabSales": "Ventas",
-  "realizedTabTax": "Fiscal ({residence})",
-  "@realizedTabTax": {
+  "realizedTabTax": "Fiscal",
+  "realizedHow": "Cómo se calcula",
+  "realizedHowDetail": "Los criterios en detalle",
+  "realizedYearCount": "Resultado de {year} · {count, plural, =1{1 venta} other{{count} ventas}}",
+  "@realizedYearCount": {
+    "description": "Sobre la cifra grande de Ventas: el resultado del último año con ventas.",
     "placeholders": {
-      "residence": {
-        "type": "String"
+      "year": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
       }
     }
   },
-  "realizedHow": "Cómo se calcula",
-  "realizedHowDetail": "Los criterios en detalle",
   "realizedYearHeader": "Resultado de {year}",
   "@realizedYearHeader": {
     "placeholders": {
@@ -869,6 +1024,17 @@
       }
     }
   },
+  "taxWhereBase": "Dónde cae tu base",
+  "taxScaleName": "Escala de {name}",
+  "@taxScaleName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taxGainsTitle": "Ganancias y pérdidas",
+  "taxEstimateLine": "Impuesto estimado",
   "taxBaseOf": "Base del ahorro de {year}",
   "@taxBaseOf": {
     "placeholders": {
@@ -1315,7 +1481,15 @@
     }
   },
   "syncConfirm": "Sincronizar",
-  "syncDone": "Sincronizado",
+  "syncAllDone": "Todo al día con {pc}",
+  "@syncAllDone": {
+    "placeholders": {
+      "pc": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWithAnother": "Sincronizar con otro PC",
   "syncUpToDate": "Ya estaba todo al día",
   "syncPricesRunning": "Actualizando precios y tipos de cambio…",
   "syncPricesPending": "Precios pendientes; se completarán en la próxima sincronización",
@@ -1481,7 +1655,7 @@
   "syncUnpairFailedTitle": "No se ha podido desvincular el PC",
   "syncReview": "Revisar",
   "syncYes": "Sí",
-  "syncAddPc": "Añadir otro PC",
+  "syncAddPc": "Vincular otro PC",
   "syncPcStep": "{pc} · {step} de {total}",
   "@syncPcStep": {
     "placeholders": {
@@ -1547,8 +1721,8 @@
     }
   },
   "syncNo": "No",
-  "emptyPortfolioTitle": "Sin posiciones todavía",
-  "emptyPortfolioBody": "Importa el CSV de tu bróker (Trade Republic o Kraken) para empezar a seguir tu cartera.",
+  "emptyPortfolioTitle": "Tu cartera está vacía",
+  "emptyPortfolioBody": "Importa el CSV de tu bróker o trae tu cartera desde Quoin en tu PC.",
   "emptyMovementsTitle": "Sin movimientos todavía",
   "emptyMovementsBody": "Importa el CSV de tu bróker (Trade Republic o Kraken) para ver aquí el registro completo.",
   "emptySalesTitle": "Sin ventas todavía",
@@ -1563,8 +1737,6 @@
   "movementsFilterType": "Tipo",
   "movementsAllTypes": "Todos los tipos",
   "settingsKrakenPrices": "Precios de cripto",
-  "krakenOn": "Activados",
-  "krakenOff": "Desactivados",
   "krakenAttribution": "Market Data: Kraken",
   "krakenSheetTitle": "Precios de cripto desde Kraken",
   "krakenSheetBody": "El móvil pide a la API pública de Kraken el cierre de cada día y la última operación de cada cripto que tienes, sin necesidad de PC. Kraken ve la dirección IP del móvil y qué pares pide (BTC/EUR, por ejemplo); ninguna cantidad, operación ni otro dato de tu cartera sale del móvil. Se pide al abrir la app y al deslizar para actualizar. Si un PC vinculado tiene precios de esa cripto de la última semana, mandan los del PC.",
@@ -1578,18 +1750,6 @@
   "syncSomePcFailedTitle": "Algún PC no se ha sincronizado",
   "amountHidden": "Importe oculto",
   "settingsPrivacy": "Privacidad",
-  "privacyOff": "Desactivada",
-  "privacyAmountsHidden": "Importes ocultos",
-  "privacyLockSummary": "Bloqueo · {delay}",
-  "@privacyLockSummary": {
-    "description": "The privacy row's summary when the lock is on; delay is lockDelayImmediate, lockDelayOneMinute or lockDelayFiveMinutes.",
-    "placeholders": {
-      "delay": {
-        "type": "String"
-      }
-    }
-  },
-  "privacySheetBody": "Solo en este móvil: no se sincroniza con el PC.",
   "privacyHideAmounts": "Ocultar importes",
   "privacyHideAmountsDetail": "Valores, costes, resultados y participaciones. Los precios y los porcentajes se ven.",
   "privacyLock": "Bloquear Quoin",
@@ -1602,7 +1762,8 @@
   "lockPromptHint": "Usa la huella, la cara o el bloqueo de pantalla",
   "lockPromptReason": "Tu cartera queda tapada hasta que lo confirmes.",
   "lockPromptCancel": "Cancelar",
-  "lockTitle": "Quoin está bloqueada",
+  "lockTitle": "Quoin está bloqueado",
+  "lockBody": "Desbloquéalo con la huella o el PIN del móvil.",
   "lockUnlock": "Desbloquear",
   "lockLockedOut": "Demasiados intentos. Espera un poco y vuelve a probar.",
   "lockUnavailable": "No se ha podido abrir el desbloqueo del móvil. Vuelve a probar.",

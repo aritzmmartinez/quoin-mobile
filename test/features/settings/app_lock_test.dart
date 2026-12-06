@@ -307,7 +307,7 @@ void main() {
     await start(tester);
     await answer(tester, _cancelled);
     expect(unlock, findsOneWidget);
-    expect(find.text('Quoin está bloqueada'), findsOneWidget);
+    expect(find.text('Quoin está bloqueado'), findsOneWidget);
     expect(auth.asks, hasLength(1));
     await tester.pumpAndSettle(const Duration(seconds: 5));
     expect(auth.asks, hasLength(1));
@@ -349,7 +349,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Privacidad'));
+    await tester.scrollUntilVisible(
+      find.text('Bloquear Quoin'),
+      200,
+      scrollable: verticalLists.first,
+    );
+    unawaited(
+      Scrollable.ensureVisible(
+        tester.element(find.text('Bloquear Quoin')),
+        alignment: 0.5,
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -359,27 +369,26 @@ void main() {
     final prefs = await start(tester, lock: false);
     await openPrivacy(tester);
     final lockRow = find.text('Bloquear Quoin');
-    await tester.tap(lockRow);
-    await tester.pumpAndSettle();
+    await tapInList(tester, lockRow);
     expect(find.text('Tu móvil no tiene bloqueo'), findsOneWidget);
     expect(prefs.getBool('appLock'), isNot(isTrue));
     expect(find.text('Pedirlo al volver tras'), findsNothing);
 
     auth.lock = true;
-    await tester.tap(lockRow);
-    await tester.pumpAndSettle();
+    await tapInList(tester, lockRow);
     expect(auth.asks, hasLength(1));
     expect(prefs.getBool('appLock'), isNot(isTrue), reason: 'not before yes');
     await answer(tester, _passes);
     expect(prefs.getBool('appLock'), isTrue);
-    expect(find.text('Pedirlo al volver tras'), findsOneWidget);
+    await tapInList(tester, find.text('Pedirlo al volver tras'));
     await tester.tap(find.text('5 min'));
     await tester.pumpAndSettle();
     expect(prefs.getString('lockDelay'), 'fiveMinutes');
+    expect(find.text('5 min'), findsOneWidget);
   });
 
-  testWidgets('the privacy row sums up what is on; hiding amounts hides them '
-      'at once', (tester) async {
+  testWidgets('privacy sits in Settings as switches; hiding amounts hides '
+      'them at once', (tester) async {
     await start(tester, lock: false);
     await openPrivacy(tester);
     final row = find.ancestor(
@@ -401,15 +410,13 @@ void main() {
         isFocusable: true,
       ),
     );
-    await tester.tap(find.text('Ocultar importes'));
-    await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-    expect(find.text('Importes ocultos'), findsOneWidget);
+    await tapInList(tester, find.text('Ocultar importes'));
 
     final scope = ProviderScope.containerOf(
       tester.element(find.byType(QuoinApp)),
     );
+    expect(scope.read(amountsHiddenProvider), isTrue);
+    expect(find.text('Pedirlo al volver tras'), findsNothing);
     unawaited(
       scope
           .read(appLockSettingsProvider.notifier)
@@ -419,10 +426,11 @@ void main() {
     );
     await tester.pump();
     await answer(tester, _passes);
-    expect(find.text('Importes ocultos · Bloqueo · 1 min'), findsOneWidget);
+    expect(find.text('Pedirlo al volver tras'), findsOneWidget);
+    expect(find.text('1 min'), findsOneWidget);
   });
 
-  testWidgets('at 200 % the lock screen and the privacy sheet fit', (
+  testWidgets('at 200 % the lock screen and the privacy rows fit', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2340);

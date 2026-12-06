@@ -21,7 +21,7 @@ class QuoinSectionLabel extends StatelessWidget {
     this.action,
     this.padding = const EdgeInsets.only(
       top: QuoinSpace.block,
-      bottom: QuoinSpace.s,
+      bottom: QuoinSpace.m,
     ),
   }) : _heading = true;
 
@@ -32,24 +32,44 @@ class QuoinSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: padding,
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: _heading
-                  ? Text(text, style: QuoinType.of(context).rowStrong)
-                  : Text(
-                      text.toUpperCase(),
-                      style: QuoinType.of(context).section
-                          .copyWith(color: QuoinColors.of(context).muted),
-                    ),
+    final title = Semantics(
+      header: true,
+      child: _heading
+          ? Text(text, style: QuoinType.of(context).subhead)
+          : Text(
+              text.toUpperCase(),
+              style: QuoinType.of(context).section
+                  .copyWith(color: QuoinColors.of(context).muted),
             ),
+    );
+    final row = QuoinType.largeText(context) && action != null
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: QuoinSpace.xs,
+            children: [title, action!],
+          )
+        : Row(
+            children: [
+              Expanded(child: title),
+              ?action,
+            ],
+          );
+    if (!_heading) return Padding(padding: padding, child: row);
+    return Padding(
+      padding: padding.resolve(TextDirection.ltr).copyWith(bottom: 0),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: QuoinColors.of(context).borderSubtle),
           ),
-          ?action,
-        ],
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: QuoinSpace.gutter,
+            bottom: padding.resolve(TextDirection.ltr).bottom,
+          ),
+          child: row,
+        ),
       ),
     );
   }

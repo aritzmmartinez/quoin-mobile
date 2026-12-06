@@ -950,6 +950,20 @@ abstract class _$PricesDatabase extends GeneratedDatabase {
     ).asyncMap(this.priceSnapshot.mapFromRow);
   }
 
+  Selectable<PriceSnapshotRow> seriesOfAll(List<String> instrumentIds) {
+    var $arrayStartIndex = 1;
+    final expandedinstrumentIds = $expandVar(
+      $arrayStartIndex,
+      instrumentIds.length,
+    );
+    $arrayStartIndex += instrumentIds.length;
+    return customSelect(
+      'SELECT * FROM PriceSnapshot WHERE instrumentId IN ($expandedinstrumentIds) ORDER BY instrumentId, asOf',
+      variables: [for (var $ in instrumentIds) Variable<String>($)],
+      readsFrom: {this.priceSnapshot},
+    ).asyncMap(this.priceSnapshot.mapFromRow);
+  }
+
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();

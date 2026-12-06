@@ -52,14 +52,14 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(_view(tester), 1);
-      expect(tester.getSemantics(find.text('Fiscal (Bizkaia)')), _isSelected);
-      expect(find.text('Impuesto estimado de 2026'), findsOneWidget);
+      expect(tester.getSemantics(find.text('Fiscal')), _isSelected);
+      expect(find.text('Base del ahorro de 2026'), findsOneWidget);
 
       await tester.drag(_views, const Offset(500, 0));
       await tester.pumpAndSettle();
       expect(tester.getSemantics(find.text('Ventas')), _isSelected);
 
-      await tester.tap(find.text('Fiscal (Bizkaia)'));
+      await tester.tap(find.text('Fiscal'));
       await tester.pumpAndSettle();
       expect(_view(tester), 1, reason: 'a tap still switches');
     },
@@ -134,7 +134,7 @@ void main() {
       expect(_indicator(tester), 1, reason: 'no indicator between two');
       await tester.pump(const Duration(milliseconds: 16));
     } while (tester.binding.hasScheduledFrame);
-    expect(tester.getSemantics(find.text('Fiscal (Bizkaia)')), _isSelected);
+    expect(tester.getSemantics(find.text('Fiscal')), _isSelected);
   });
 
   testWidgets(

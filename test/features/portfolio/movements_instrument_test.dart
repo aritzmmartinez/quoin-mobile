@@ -5,6 +5,7 @@ import 'package:quoin/src/features/portfolio/domain/entities/movement.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/movements_of.dart';
 import 'package:quoin/src/features/portfolio/presentation/pages/instrument_page.dart';
 import 'package:quoin/src/features/portfolio/presentation/pages/movements_page.dart';
+import 'package:quoin/src/ui/atoms/quoin_chip.dart';
 import 'package:quoin/src/ui/molecules/group_header.dart';
 import 'package:quoin/src/ui/molecules/movement_row.dart';
 import 'package:quoin/src/ui/organisms/quoin_bottom_bar.dart';
@@ -150,9 +151,7 @@ void main() {
     expect(find.byType(MovementsPage), findsOneWidget);
     expect(find.byType(GroupHeader), findsWidgets);
 
-    await tester.tap(find.text('Todos los tipos'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Venta').last);
+    await tester.tap(find.widgetWithText(QuoinChip, 'Venta'));
     await tester.pumpAndSettle();
     expect(
       tester

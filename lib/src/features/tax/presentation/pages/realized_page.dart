@@ -17,9 +17,11 @@ import 'package:quoin/src/features/tax/domain/entities/realized_report.dart';
 import 'package:quoin/src/features/tax/presentation/providers/tax_providers.dart';
 import 'package:quoin/src/features/tax/presentation/widgets/tax_year_panel.dart';
 import 'package:quoin/src/features/tax/presentation/widgets/territory_names.dart';
+import 'package:quoin/src/ui/atoms/quoin_link_pill.dart';
 import 'package:quoin/src/ui/atoms/display_figure.dart';
 import 'package:quoin/src/ui/atoms/quoin_chip.dart';
 import 'package:quoin/src/ui/molecules/empty_state.dart';
+import 'package:quoin/src/ui/molecules/group_header.dart';
 import 'package:quoin/src/ui/molecules/info_row.dart';
 import 'package:quoin/src/ui/organisms/explain_sheet.dart';
 import 'package:quoin/src/ui/organisms/quoin_segmented_pages.dart';
@@ -47,16 +49,16 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
       builder: (report) => report.hasLedger
           ? QuoinPage(
               title: l10n.realizedTitle,
+              subtitle: Text(
+                l10n.analysisResidence(
+                  taxResidenceName(l10n, report.residence),
+                ),
+              ),
               body: QuoinSegmentedPages(
                 initialIndex: widget.tax ? 1 : 0,
                 segments: [
                   (0, l10n.realizedTabSales),
-                  (
-                    1,
-                    l10n.realizedTabTax(
-                      taxResidenceName(l10n, report.residence),
-                    ),
-                  ),
+                  (1, l10n.realizedTabTax),
                 ],
                 pages: [_sales(context, report), _tax(context, report)],
               ),
@@ -74,6 +76,7 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
 
   List<Widget> _sales(BuildContext context, RealizedReport report) {
     final l10n = AppLocalizations.of(context);
+    final format = QuoinFormat.of(context);
     final c = QuoinColors.of(context);
     final type = QuoinType.of(context);
     if (report.sales.isEmpty) {
@@ -91,8 +94,31 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
       SaleOrder.result: l10n.realizedSortResult,
       SaleOrder.name: l10n.realizedSortName,
     };
+    final latest = SalesTotals(_salesOf(report, years.first));
+    final realized = format.signedMoney(latest.realized);
 
     return [
+      MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: QuoinSpace.xs,
+          children: [
+            Text(
+              l10n.realizedYearCount(years.first, latest.count),
+              style: type.secondary.tabular.copyWith(color: c.muted),
+            ),
+            DisplayFigure(
+              realized.text,
+              color: realized.sign > 0
+                  ? c.positive
+                  : realized.sign < 0
+                  ? c.negative
+                  : null,
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: QuoinSpace.m),
       InfoRow(
         label: l10n.realizedHow,
         onTap: () => showExplainSheet(
@@ -122,7 +148,7 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
           detail: [l10n.realizedIntro, l10n.realizedAvcoWarning],
         ),
       ),
-      const SizedBox(height: QuoinSpace.section),
+      const SizedBox(height: QuoinSpace.m),
       Wrap(
         spacing: QuoinSpace.s,
         runSpacing: QuoinSpace.s,
@@ -135,59 +161,35 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
             ),
         ],
       ),
-      for (final year in years) ..._year(context, report, year),
+      const SizedBox(height: QuoinSpace.m),
+      for (final year in years)
+        ..._year(context, report, year, header: years.length > 1),
       const SizedBox(height: QuoinSpace.section),
     ];
   }
 
-  List<Widget> _year(BuildContext context, RealizedReport report, int year) {
+  List<SaleLine> _salesOf(RealizedReport report, int year) => [
+    for (final s in report.sales)
+      if (s.year == year) s,
+  ];
+
+  List<Widget> _year(
+    BuildContext context,
+    RealizedReport report,
+    int year, {
+    required bool header,
+  }) {
     final l10n = AppLocalizations.of(context);
     final format = QuoinFormat.of(context);
     final c = QuoinColors.of(context);
-    final type = QuoinType.of(context);
-    final lines = [
-      for (final s in report.sales)
-        if (s.year == year) s,
-    ];
-    final totals = SalesTotals(lines);
-    final realized = format.signedMoney(totals.realized);
+    final lines = _salesOf(report, year);
     final router = GoRouter.of(context);
     return [
-      const SizedBox(height: QuoinSpace.section),
-      MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: QuoinSpace.xs,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.realizedYearHeader(year),
-                style: type.secondary.tabular.copyWith(color: c.muted),
-              ),
-            ),
-            DisplayFigure(
-              realized.text,
-              color: realized.sign > 0
-                  ? c.positive
-                  : realized.sign < 0
-                  ? c.negative
-                  : null,
-            ),
-            switch (l10n.realizedYearSummary(
-              totals.count,
-              format.money(totals.cost),
-            )) {
-              final summary => Text(
-                summary,
-                semanticsLabel: spoken(context, summary),
-                style: type.secondary.tabular.copyWith(color: c.muted),
-              ),
-            },
-          ],
+      if (header)
+        GroupHeader(
+          label: l10n.realizedYearHeader(year),
+          total: format.signedMoney(SalesTotals(lines).realized).text,
         ),
-      ),
-      const SizedBox(height: QuoinSpace.m),
       for (final line in sortSales(lines, _order))
         DecoratedBox(
           decoration: BoxDecoration(
@@ -223,7 +225,8 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
     final rules = territoryRules(territory);
     final exemption = rules.dividendExemption;
     final comun = territory == Territory.comun;
-    final how = InfoRow(
+    final how = QuoinLinkPill(
+      icon: QuoinIcons.info,
       label: l10n.realizedHow,
       onTap: () => showExplainSheet(
         context,
@@ -278,6 +281,8 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
             comun ? l10n.taxHowSwapSourceComun : l10n.taxHowSwapSource,
           ),
           if (view?.scale case final scale?) l10n.taxScaleSource(scale.source),
+          if (view != null)
+            ...taxYearNotes(l10n, QuoinFormat.of(context), report, view),
         ],
       ),
     );
