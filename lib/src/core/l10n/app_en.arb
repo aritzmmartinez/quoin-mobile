@@ -652,5 +652,59 @@
   "lockRemovedTitle": "Lock turned off",
   "lockRemovedBody": "Your phone has no screen lock any more, so Quoin no longer asks for it.",
   "lockNoDeviceTitle": "Your phone has no lock",
-  "lockNoDeviceBody": "Set a PIN, pattern, password or fingerprint in the phone's settings to lock Quoin."
+  "lockNoDeviceBody": "Set a PIN, pattern, password or fingerprint in the phone's settings to lock Quoin.",
+  "residenceGipuzkoa": "Gipuzkoa",
+  "residenceAlava": "Álava",
+  "residenceNavarra": "Navarre",
+  "residenceGipuzkoaDetail": "Foral regime, NF 3/2014",
+  "residenceAlavaDetail": "Foral regime, NF 33/2013",
+  "residenceNavarraDetail": "Foral regime, DFLeg 4/2008",
+  "taxResidenceGipuzkoa": "Gipuzkoa",
+  "taxResidenceAlava": "Álava",
+  "taxResidenceNavarra": "Navarre",
+  "taxHowIntroGipuzkoa": "Under Gipuzkoa's personal income tax law, Norma Foral 3/2014.",
+  "taxHowIntroAlava": "Under Álava's personal income tax law, Norma Foral 33/2013.",
+  "taxHowIntroNavarra": "Under Navarre's consolidated personal income tax law (DFLeg 4/2008).",
+  "taxHowSwapSourceGipuzkoa": "Arts. 47.1 and 47.1.e",
+  "taxHowSwapSourceNavarra": "Art. 43.1.h",
+  "taxHowRulesGipuzkoa": "The same sales, on a FIFO basis instead of AVCO, which is what the Gipuzkoa foral tax return (NF 3/2014) requires and not what the Sales tab uses. Each lot's acquisition cost is updated with the coefficients of art. 45.2 for its year of purchase, also when the result is a loss. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted; offsetting against earlier years follows Art. 66. The repurchase arithmetic is the one Quoin applies in the other territories, taken from DGT rulings on the parallel state rule, which do not bind the Hacienda Foral.",
+  "taxHowRulesAlava": "The same sales, on a FIFO basis instead of AVCO, which is what the Álava foral tax return (NF 33/2013) requires and not what the Sales tab uses. Each lot's acquisition cost is updated with the coefficients of art. 45.2 for its year of purchase, also when the result is a loss. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted; offsetting against earlier years follows Art. 66. The repurchase arithmetic is the one Quoin applies in the other territories, taken from DGT rulings on the parallel state rule, which do not bind the Hacienda Foral.",
+  "taxHowRulesNavarra": "The same sales, on a FIFO basis instead of AVCO, which is what Navarre's income tax requires for homogeneous securities (DFLeg 4/2008, art. 43.2) and not what the Sales tab uses. A loss on a stock or ETF with a repurchase in the two months before or after does not compute under art. 39.6.f, in the proportion repurchased, and computes when the repurchased units are transmitted. Unlisted securities have one year (art. 39.6.g), and Quoin does not know which market each security trades on. Navarre's law does not mention crypto: Quoin applies FIFO per asset, and its loss counts in full because the repurchase rule speaks only of securities. Swaps are valued at the greater of the two values (art. 43.1.h). Navarre has no updating coefficients. Offsetting between the pools and against earlier years follows art. 54. The repurchase arithmetic is the one Quoin applies in the other territories, taken from DGT rulings on the parallel state rule.",
+  "taxUnlistedReasonNavarra": "Crypto sold at a loss and bought again on {date}. In Navarre the repurchase rule (art. 39.6) speaks only of securities, and no criterion for crypto assets has been published. Quoin does not defer the loss: it counts in full.",
+  "@taxUnlistedReasonNavarra": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "taxHowCoefficientsTitle": "Updated cost",
+  "taxHowCoefficientsBody": "What each purchase cost you is multiplied by its year's coefficient, which the Diputación approves every year. The gain shrinks; if you sell at a loss, the loss grows.",
+  "taxHowCoefficientsSource": "Art. 45.2",
+  "saleCostHistorical": "Not updated",
+  "saleCostUpdated": "Updated cost",
+  "taxLotCoefficient": "coefficient {coefficient}",
+  "@taxLotCoefficient": {
+    "placeholders": {
+      "coefficient": {
+        "type": "String"
+      }
+    }
+  },
+  "taxCostUpdate": "Acquisition cost updated with the coefficients of art. 45.2: {source}.",
+  "@taxCostUpdate": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "taxCostUpdateMissing": "Quoin has no table of updating coefficients for sales in {year}: the acquisition cost is not updated. If the Diputación has already published it, update Quoin.",
+  "@taxCostUpdateMissing": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  }
 }

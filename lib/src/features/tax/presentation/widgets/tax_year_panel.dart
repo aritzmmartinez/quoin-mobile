@@ -306,18 +306,24 @@ List<String> taxYearNotes(
   TaxYearView view,
 ) {
   final territory = view.result.territory;
-  final comun = territory == Territory.comun;
+  final crosses = poolsCross(territory);
+  final costUpdate = view.costUpdate;
   final scale = view.scale;
   final income = view.savingsIncome;
   final exemptLimit = territoryRules(territory).dividendExemption?.limit;
   return [
-    comun ? l10n.taxPoolsComun : l10n.taxPools,
+    crosses ? l10n.taxPoolsComun : l10n.taxPools,
+    if (costUpdate != null)
+      switch (costUpdate.source) {
+        final source? => l10n.taxCostUpdate(source),
+        null => l10n.taxCostUpdateMissing(costUpdate.saleYear),
+      },
     if (scale != null && view.scaleInherited)
       l10n.taxScaleInForce(scale.year, taxTerritoryName(l10n, territory)),
     l10n.taxWithheldNote,
     if (view.result.pending.isNotEmpty) l10n.taxPendingBody,
     if (hasIncome(view)) ...[
-      comun ? l10n.taxIncomeBodyComun : l10n.taxIncomeBody,
+      crosses ? l10n.taxIncomeBodyComun : l10n.taxIncomeBody,
       if (income.exemptSource != null && exemptLimit != null)
         l10n.taxExemptNote(
           format.plain.money(Money.parse(exemptLimit), decimals: 0),

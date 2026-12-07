@@ -89,6 +89,7 @@ class TaxSaleSheet extends StatelessWidget {
     String units(Dec quantity) => unitsText(l10n, format, type, quantity);
     final until = windowOpenUntil(gain, today);
     final notice = gain.unlistedNotice;
+    final updated = sale.historicalCost != sale.costRemoved;
 
     Widget pair(Widget label, Widget value) => MergeSemantics(
       child: Padding(
@@ -145,7 +146,10 @@ class TaxSaleSheet extends StatelessWidget {
         l10n.taxWindowOpenReason(format.day(CalendarDate.parse(until))),
       if (notice != null)
         switch (territory) {
-          Territory.bizkaia => l10n.taxUnlistedReason,
+          Territory.bizkaia ||
+          Territory.gipuzkoa ||
+          Territory.alava => l10n.taxUnlistedReason,
+          Territory.navarra => l10n.taxUnlistedReasonNavarra,
           Territory.comun => l10n.taxUnlistedReasonComun,
         }(format.date(notice.buyTs, zone)),
     ];
@@ -182,7 +186,17 @@ class TaxSaleSheet extends StatelessWidget {
                 l10n.saleReceived,
                 format.money(sale.gross.subtract(sale.fees)),
               ),
-              CountEntry(l10n.saleCostLabel, format.money(sale.costRemoved)),
+              if (updated) ...[
+                CountEntry(
+                  l10n.saleCostHistorical,
+                  format.money(sale.historicalCost),
+                ),
+                CountEntry(
+                  l10n.saleCostUpdated,
+                  format.money(sale.costRemoved),
+                ),
+              ] else
+                CountEntry(l10n.saleCostLabel, format.money(sale.costRemoved)),
               CountEntry(l10n.saleFees, format.money(sale.fees)),
             ],
           ),
@@ -192,10 +206,16 @@ class TaxSaleSheet extends StatelessWidget {
             children: [
               for (final lot in sale.lots)
                 pair(
-                  switch (l10n.taxLotLine(
-                    units(lot.quantity),
-                    format.date(lot.acquiredAt, zone),
-                  )) {
+                  switch ([
+                    l10n.taxLotLine(
+                      units(lot.quantity),
+                      format.date(lot.acquiredAt, zone),
+                    ),
+                    if (lot.coefficient case final k?)
+                      l10n.taxLotCoefficient(
+                        format.plain.quantity(Dec.parse(k), minDecimals: 3),
+                      ),
+                  ].join(' · ')) {
                     final text => Text(
                       text,
                       semanticsLabel: spoken(context, text),

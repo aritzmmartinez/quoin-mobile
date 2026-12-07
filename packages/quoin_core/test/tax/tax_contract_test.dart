@@ -5,6 +5,9 @@ import '../support/ledger_rows.dart';
 
 String iso(DateTime instant) => instant.toIso8601String();
 
+Json? costUpdate(CostUpdate? u) =>
+    u == null ? null : {'saleYear': u.saleYear, 'source': u.source};
+
 Json day(CalendarDate d) => {'year': d.year, 'month': d.month, 'day': d.day};
 
 Json window(WashSaleWindow w) => {'start': day(w.start), 'end': day(w.end)};
@@ -24,7 +27,9 @@ Json gain(RealizedGainDetail g) {
     'quantity': '${g.sale.quantity}',
     'grossAmount': '${g.sale.gross}',
     'fees': '${g.sale.fees}',
+    'historicalCostBasis': '${g.sale.historicalCost}',
     'costBasis': '${g.sale.costRemoved}',
+    'costUpdate': costUpdate(g.sale.costUpdate),
     'realizedPnL': '${g.realizedPnL}',
     'lots': [
       for (final lot in g.sale.lots)
@@ -33,6 +38,7 @@ Json gain(RealizedGainDetail g) {
           'acquiredAt': iso(lot.acquiredAt),
           'quantity': '${lot.quantity}',
           'unitCost': '${lot.unitCost}',
+          'coefficient': lot.coefficient,
         },
     ],
     'computablePnL': '${g.computablePnL}',
@@ -174,6 +180,7 @@ Json evaluate(Json input) {
                       ],
                     },
               'quota': view.quota?.toString(),
+              'costUpdate': costUpdate(view.costUpdate),
               'withholdings': {
                 'total': view.withholdings.total.amount.toFixed(2),
                 'interestWithoutWithholding':

@@ -1,3 +1,4 @@
+import '../calendar/day.dart';
 import '../decimal/dec.dart';
 import '../domain/ledger.dart';
 import '../domain/residence.dart';
@@ -22,12 +23,14 @@ final class FifoLotConsumption {
     required this.acquiredAt,
     required this.quantity,
     required this.unitCost,
+    required this.coefficient,
   });
 
   final String lotId;
   final DateTime acquiredAt;
   final Dec quantity;
   final Money unitCost;
+  final String? coefficient;
 }
 
 typedef FifoLotBalance = ({String lotId, DateTime acquiredAt, Dec quantity});
@@ -37,8 +40,10 @@ final class FifoSale {
     required this.trade,
     required this.gross,
     required this.fees,
+    required this.historicalCost,
     required this.costRemoved,
     required this.realizedPnL,
+    required this.costUpdate,
     required this.lots,
     required this.lotsAfter,
   });
@@ -46,8 +51,10 @@ final class FifoSale {
   final TradeEvent trade;
   final Money gross;
   final Money fees;
+  final Money historicalCost;
   final Money costRemoved;
   final Money realizedPnL;
+  final CostUpdate? costUpdate;
   final List<FifoLotConsumption> lots;
   final List<FifoLotBalance> lotsAfter;
 
@@ -81,17 +88,27 @@ List<FifoSale> walkFifo(List<LedgerEvent> events, Jurisdiction jurisdiction) {
 
     var remaining = trade.quantity;
     final consumed = <FifoLotConsumption>[];
+    var historicalCost = Money.zero;
     var costRemoved = Money.zero;
     while (remaining > Dec.zero && queue.isNotEmpty) {
       final lot = queue.first;
       final take = minDec(remaining, lot.quantity);
+      final historical = lot.unitCost.scaleBy(take);
+      final coefficient =
+          acquisitionCoefficient(jurisdiction, trade.ts, lot.acquiredAt);
       consumed.add(FifoLotConsumption(
         lotId: lot.id,
         acquiredAt: lot.acquiredAt,
         quantity: take,
         unitCost: lot.unitCost,
+        coefficient: coefficient,
       ));
-      costRemoved = costRemoved.add(lot.unitCost.scaleBy(take));
+      historicalCost = historicalCost.add(historical);
+      costRemoved = costRemoved.add(
+        coefficient == null
+            ? historical
+            : historical.scaleBy(Dec.parse(coefficient)),
+      );
       lot.quantity = lot.quantity - take;
       remaining = remaining - take;
       if (lot.quantity.isZero) queue.removeAt(0);
@@ -101,8 +118,13 @@ List<FifoSale> walkFifo(List<LedgerEvent> events, Jurisdiction jurisdiction) {
       trade: trade,
       gross: amounts.gross,
       fees: amounts.fees,
+      historicalCost: historicalCost,
       costRemoved: costRemoved,
       realizedPnL: amounts.gross.subtract(amounts.fees).subtract(costRemoved),
+      costUpdate: costUpdateFor(
+        jurisdiction.territory,
+        fiscalYearOf(trade.ts, jurisdiction.zone),
+      ),
       lots: consumed,
       lotsAfter: [
         for (final lot in queue)
