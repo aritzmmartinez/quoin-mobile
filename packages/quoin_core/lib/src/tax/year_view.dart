@@ -57,6 +57,7 @@ final class TaxYearView {
     required this.savingsBase,
     required this.scale,
     required this.quota,
+    required this.costUpdate,
     required this.withholdings,
     required this.inKindIncome,
   });
@@ -68,6 +69,7 @@ final class TaxYearView {
   final Dec savingsBase;
   final SavingsBaseTaxScale? scale;
   final Money? quota;
+  final CostUpdate? costUpdate;
   final Withholdings withholdings;
   final InKindIncome inKindIncome;
 
@@ -137,6 +139,7 @@ TaxYearView buildTaxYearView(
         : savingsBase.isPositive
             ? computeSavingsQuota(Money.of(savingsBase), scale)
             : Money.zero,
+    costUpdate: costUpdateFor(territory, year),
     withholdings: withholdingsOf(events, year, zone),
     inKindIncome: inKindIncomeOf(events, year, zone),
   );

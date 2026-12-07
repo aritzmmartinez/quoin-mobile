@@ -224,14 +224,15 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
     final territory = report.history.jurisdiction.territory;
     final rules = territoryRules(territory);
     final exemption = rules.dividendExemption;
-    final comun = territory == Territory.comun;
+    final crosses = poolsCross(territory);
+    final updatesCost = rules.acquisitionCoefficients.isNotEmpty;
     final how = QuoinLinkPill(
       icon: QuoinIcons.info,
       label: l10n.realizedHow,
       onTap: () => showExplainSheet(
         context,
         title: l10n.realizedHow,
-        intro: comun ? l10n.taxHowIntroComun : l10n.taxHowIntro,
+        intro: taxHowIntro(l10n, territory),
         points: [
           (
             icon: QuoinIcons.oldestFirst,
@@ -242,15 +243,22 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
           (
             icon: QuoinIcons.buyBack,
             title: l10n.taxHowWashTitle,
-            body: comun ? l10n.taxHowWashBodyComun : l10n.taxHowWashBody,
+            body: taxHowWashBody(l10n, territory),
             source: rules.citations.repurchase,
           ),
           (
             icon: QuoinIcons.swap,
             title: l10n.taxHowSwapTitle,
             body: l10n.taxHowSwapBody,
-            source: comun ? l10n.taxHowSwapSourceComun : l10n.taxHowSwapSource,
+            source: taxHowSwapSource(l10n, territory),
           ),
+          if (updatesCost)
+            (
+              icon: QuoinIcons.clock,
+              title: l10n.taxHowCoefficientsTitle,
+              body: l10n.taxHowCoefficientsBody,
+              source: l10n.taxHowCoefficientsSource,
+            ),
           (
             icon: QuoinIcons.earlierYears,
             title: l10n.taxHowCarryTitle,
@@ -259,8 +267,10 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
           ),
           (
             icon: QuoinIcons.cashFlow,
-            title: comun ? l10n.taxHowIncomeTitleComun : l10n.taxHowIncomeTitle,
-            body: comun ? l10n.taxHowIncomeBodyComun : l10n.taxHowIncomeBody,
+            title: crosses
+                ? l10n.taxHowIncomeTitleComun
+                : l10n.taxHowIncomeTitle,
+            body: crosses ? l10n.taxHowIncomeBodyComun : l10n.taxHowIncomeBody,
             source: rules.citations.incomeCarryforward,
           ),
           if (exemption != null)
@@ -276,10 +286,8 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
         ],
         detailTitle: l10n.realizedHowDetail,
         detail: [
-          comun ? l10n.taxHowRulesComun : l10n.taxHowRules,
-          l10n.taxHowOwnRules(
-            comun ? l10n.taxHowSwapSourceComun : l10n.taxHowSwapSource,
-          ),
+          taxHowRules(l10n, territory),
+          l10n.taxHowOwnRules(taxHowSwapSource(l10n, territory)),
           if (view?.scale case final scale?) l10n.taxScaleSource(scale.source),
           if (view != null)
             ...taxYearNotes(l10n, QuoinFormat.of(context), report, view),

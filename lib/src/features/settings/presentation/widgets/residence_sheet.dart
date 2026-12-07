@@ -35,6 +35,9 @@ Future<Residence?> showResidenceSheet(BuildContext context, String current) {
               label: residenceName(l10n, residence.name),
               detail: switch (residence) {
                 Residence.bizkaia => l10n.residenceBizkaiaDetail,
+                Residence.gipuzkoa => l10n.residenceGipuzkoaDetail,
+                Residence.alava => l10n.residenceAlavaDetail,
+                Residence.navarra => l10n.residenceNavarraDetail,
                 Residence.comun => l10n.residenceComunDetail,
                 Residence.canarias => l10n.residenceCanariasDetail,
               },

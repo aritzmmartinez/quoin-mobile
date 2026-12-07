@@ -1,4 +1,5 @@
 import '../calendar/calendar_date.dart';
+import '../calendar/day.dart';
 import '../decimal/dec.dart';
 import '../domain/residence.dart';
 import '../money/money.dart';
@@ -100,6 +101,70 @@ SwapValuationRule? swapValuationRuleFor(
     }
   }
   return null;
+}
+
+/// Coeficientes de actualización (art. 45.2 of the Basque IRPF norms): one
+/// table per year of transmission, keyed by year of acquisition. The earliest
+/// year listed covers every year before it.
+final class AcquisitionCoefficientTable {
+  const AcquisitionCoefficientTable({
+    required this.saleYear,
+    required this.source,
+    required this.coefficients,
+  });
+
+  final int saleYear;
+  final String source;
+  final Map<int, String> coefficients;
+}
+
+/// How a sale's acquisition cost was updated. Null where the territory has no
+/// coefficients; [source] null where it has them but none for [saleYear], so
+/// the cost stays historical. A table never reaches another year.
+final class CostUpdate {
+  const CostUpdate({required this.saleYear, required this.source});
+
+  final int saleYear;
+  final String? source;
+}
+
+/// Every decree of coefficients so far: bought on 31 December 1994 takes
+/// 1995's.
+const _lastDayOf1994 = '1994-12-31';
+
+CostUpdate? costUpdateFor(Territory territory, int saleYear) {
+  final tables = territoryRules(territory).acquisitionCoefficients;
+  if (tables.isEmpty) return null;
+  final table = tables.where((t) => t.saleYear == saleYear).firstOrNull;
+  return CostUpdate(saleYear: saleYear, source: table?.source);
+}
+
+/// The coefficient a lot acquired at [acquiredAt] takes in a sale at
+/// [saleTs], or null when none applies.
+String? acquisitionCoefficient(
+  Jurisdiction jurisdiction,
+  DateTime saleTs,
+  DateTime acquiredAt,
+) {
+  final saleYear = fiscalYearOf(saleTs, jurisdiction.zone);
+  final table = territoryRules(jurisdiction.territory)
+      .acquisitionCoefficients
+      .where((t) => t.saleYear == saleYear)
+      .firstOrNull;
+  if (table == null) return null;
+
+  final earliest = table.coefficients.keys.reduce((a, b) => a < b ? a : b);
+  final acquiredYear = fiscalYearOf(acquiredAt, jurisdiction.zone);
+  final year = dayOf(acquiredAt, jurisdiction.zone) == _lastDayOf1994
+      ? 1995
+      : (acquiredYear < earliest ? earliest : acquiredYear);
+  final coefficient = table.coefficients[year];
+  if (coefficient == null) {
+    throw RangeError(
+      'No coefficient for an acquisition in $year in ${table.source}',
+    );
+  }
+  return coefficient;
 }
 
 final class TaxBracket {
