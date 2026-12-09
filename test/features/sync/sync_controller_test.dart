@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quoin/src/core/error/result.dart';
+import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 import 'package:quoin/src/features/sync/domain/entities/sync_outcome.dart';
 import 'package:quoin/src/core/error/failures.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
@@ -13,6 +14,10 @@ import 'package:quoin/src/features/sync/domain/usecases/finish_sync.dart';
 import 'package:quoin/src/features/sync/domain/usecases/sync_now.dart';
 import 'package:quoin/src/features/sync/presentation/providers/sync_providers.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_actions.dart';
+import 'package:quoin/src/features/settings/domain/entities/preferences.dart';
+import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
+import 'package:quoin/src/features/settings/domain/entities/unlock_prompt.dart';
+import 'package:quoin/src/features/settings/domain/repositories/device_auth_repository.dart';
 import 'package:quoin_core/quoin_core.dart';
 
 class _Held implements SyncNow {
@@ -194,6 +199,10 @@ void main() {
   ) async {
     final scope = ProviderContainer(
       overrides: [
+        krakenPricesProvider.overrideWith(_KrakenOff.new),
+        appLockSettingsProvider.overrideWithBuild(
+          (ref, _) => (on: false, delay: LockDelay.oneMinute),
+        ),
         syncNowProvider.overrideWithValue(held),
         finishSyncProvider.overrideWithValue(finish),
         ledgerProvider.overrideWith((ref) => const Err(StorageFailure())),
@@ -235,6 +244,57 @@ void main() {
     await pulling;
   });
 
+  testWidgets('with the app locked, the sync on opening waits for the '
+      'unlock', (tester) async {
+    final auth = _PhoneLock();
+    final scope = ProviderContainer(
+      overrides: [
+        krakenPricesProvider.overrideWith(_KrakenOff.new),
+        appLockSettingsProvider.overrideWithBuild(
+          (ref, _) => (on: true, delay: LockDelay.oneMinute),
+        ),
+        deviceAuthRepositoryProvider.overrideWithValue(auth),
+        syncNowProvider.overrideWithValue(held),
+        finishSyncProvider.overrideWithValue(finish),
+        ledgerProvider.overrideWith((ref) => const Err(StorageFailure())),
+        pairingsProvider.overrideWith(
+          (ref) async => Ok(Pairings(pcs: [_synced.pcs.single.pairing])),
+        ),
+      ],
+    );
+    addTearDown(scope.dispose);
+    late WidgetRef widgetRef;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: scope,
+        child: Consumer(
+          builder: (context, ref, _) {
+            widgetRef = ref;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    final opening = syncOnOpen(widgetRef);
+    await tester.pump();
+    expect(held.searches, isEmpty, reason: 'nothing may show over the lock');
+
+    final unlocking = scope
+        .read(lockProvider.notifier)
+        .unlock(
+          const UnlockPrompt(title: '', hint: '', reason: '', cancel: ''),
+        );
+    await tester.pump();
+    expect(held.searches, isEmpty, reason: 'still asking');
+    auth.answer.complete(const Ok(null));
+    await unlocking;
+    await tester.pump();
+    expect(held.searches, [PcSearch.off]);
+    held.ends.single.complete(const Ok(SyncPass(pcs: [])));
+    await opening;
+  });
+
   test('a new pass waits for the last one to finish its follow-up', () async {
     final first = controller().sync();
     await pumpEventQueue();
@@ -251,4 +311,19 @@ void main() {
     held.ends.last.complete(const Ok(SyncPass(pcs: [])));
     await second;
   });
+}
+
+class _PhoneLock implements DeviceAuthRepository {
+  final answer = Completer<Result<void>>();
+
+  @override
+  Future<Result<bool>> hasLock() async => const Ok(true);
+
+  @override
+  Future<Result<void>> authenticate(UnlockPrompt prompt) => answer.future;
+}
+
+class _KrakenOff extends KrakenPricesController {
+  @override
+  bool build() => false;
 }

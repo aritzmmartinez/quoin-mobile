@@ -61,7 +61,7 @@ ThemeData _build(QuoinColors c, Brightness brightness) {
       style: FilledButton.styleFrom(
         backgroundColor: c.accent,
         foregroundColor: c.onAccent,
-        minimumSize: const Size(0, 44),
+        minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         textStyle: buttonText,
         shape: const StadiumBorder(),
@@ -70,7 +70,7 @@ ThemeData _build(QuoinColors c, Brightness brightness) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: c.text,
-        minimumSize: const Size(0, 44),
+        minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         textStyle: buttonText,
         side: BorderSide(color: c.border),
@@ -80,7 +80,7 @@ ThemeData _build(QuoinColors c, Brightness brightness) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: c.text,
-        minimumSize: const Size(0, 44),
+        minimumSize: const Size(0, 48),
         textStyle: buttonText,
         shape: const StadiumBorder(),
       ),

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:quoin/src/app/app.dart';
 import 'package:quoin/src/app/router.dart';
+import 'package:quoin/src/features/import/presentation/widgets/import_steps.dart';
 import 'package:quoin/src/features/import/data/datasources/ecb_remote_datasource.dart';
 import 'package:quoin/src/features/import/data/datasources/import_file_datasource.dart';
 import 'package:quoin/src/features/import/domain/entities/import_batch.dart';
@@ -173,7 +174,7 @@ void main() {
     await tester.tap(find.byTooltip('Cerrar'));
     await tester.pumpAndSettle();
     expect(find.text('Sube tu CSV'), findsNothing);
-    expect(find.text('Sin posiciones todavía'), findsOneWidget);
+    expect(find.text('Tu cartera está vacía'), findsOneWidget);
   });
 
   testWidgets('a broker guide opens its numbered steps', (tester) async {
@@ -285,7 +286,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.textContaining('No reconozco este export'), findsOneWidget);
-    Navigator.of(tester.element(find.text('Importar CSV'))).pop();
+    Navigator.of(tester.element(find.byType(ImportProgress))).pop();
     await tester.pumpAndSettle();
 
     await open(tester, Routes.importSample);

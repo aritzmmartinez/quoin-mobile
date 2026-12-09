@@ -16,6 +16,31 @@ final class UnsupportedResidenceFailure extends Failure {
   final String residence;
 }
 
+/// Why the phone's own lock did not let the user in.
+sealed class DeviceAuthFailure extends Failure {
+  const DeviceAuthFailure();
+}
+
+/// The phone has no screen lock and no biometrics, so the app cannot ask.
+final class NoDeviceLockFailure extends DeviceAuthFailure {
+  const NoDeviceLockFailure();
+}
+
+/// The user or the system closed the prompt.
+final class AuthCancelledFailure extends DeviceAuthFailure {
+  const AuthCancelledFailure();
+}
+
+/// Too many attempts: the phone refuses for a while.
+final class AuthLockedOutFailure extends DeviceAuthFailure {
+  const AuthLockedOutFailure();
+}
+
+/// The prompt could not be shown.
+final class AuthUnavailableFailure extends DeviceAuthFailure {
+  const AuthUnavailableFailure();
+}
+
 sealed class ImportFailure extends Failure {
   const ImportFailure();
 }
@@ -62,13 +87,19 @@ final class KrakenBalanceMismatchFailure extends ImportFailure {
   const KrakenBalanceMismatchFailure({
     required this.asset,
     required this.wallet,
+    required this.at,
     required this.date,
+    required this.zone,
   });
 
   final String asset;
   final String wallet;
 
-  final String date;
+  /// The row's instant, shown in [zone]; [date] is its text, only when it
+  /// could not be read.
+  final DateTime? at;
+  final String? date;
+  final String zone;
 }
 
 final class InvalidLedgerEventFailure extends ImportFailure {

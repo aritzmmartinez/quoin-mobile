@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import 'dart:io';
@@ -33,6 +35,7 @@ Future<SharedPreferencesWithCache> pumpApp(
   bool sample = false,
   List<Override> overrides = const [],
   PcFinderDataSource? finder,
+  DateTime Function()? now,
 }) async {
   if (sample) (:database, :prices) = await sampleStores();
   FlutterSecureStorage.setMockInitialValues({});
@@ -53,7 +56,8 @@ Future<SharedPreferencesWithCache> pumpApp(
           Directory.systemTemp.createTempSync('quoin-test-'),
         ),
         appVersionProvider.overrideWith((ref) => '0.0.0-test'),
-        nowProvider.overrideWithValue(() => testNow),
+        nowProvider.overrideWithValue(now ?? () => testNow),
+        backgroundProvider.overrideWithValue(inline),
         qrScannerProvider.overrideWithValue(fakeScanner),
         pcFinderDataSourceProvider.overrideWithValue(
           finder ??
@@ -77,8 +81,12 @@ var fakeQr = '';
 
 AppLocalizations? scannedWith;
 
+/// What the scanner does while it is open, such as the app leaving for it.
+Future<void> Function()? whileScanning;
+
 Future<QrScan> fakeScanner(AppLocalizations l10n) async {
   scannedWith = l10n;
+  await whileScanning?.call();
   return (text: fakeQr, denied: false);
 }
 
@@ -105,3 +113,13 @@ final verticalLists = find.byWidgetPredicate(
   (w) =>
       w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical,
 );
+
+Future<R> inline<R>(FutureOr<R> Function() work) async => work();
+
+Future<void> tapInList(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(target, 100, scrollable: verticalLists.first);
+  unawaited(Scrollable.ensureVisible(tester.element(target), alignment: 0.5));
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}

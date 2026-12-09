@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 import 'package:quoin/src/core/theme/quoin_theme.dart';
 import 'package:quoin/src/features/portfolio/domain/entities/portfolio_ledger.dart';
 import 'package:quoin/src/features/tax/domain/usecases/realized_report_of.dart';
@@ -96,10 +97,27 @@ Future<void> pumpPanel(
       ],
       home: Scaffold(
         body: SingleChildScrollView(
-          child: TaxYearPanel(
-            report: report,
-            view: report.taxYear(year),
-            how: const SizedBox.shrink(),
+          child: Column(
+            children: [
+              TaxYearPanel(
+                report: report,
+                view: report.taxYear(year),
+                how: const SizedBox.shrink(),
+              ),
+              Builder(
+                builder: (context) => Column(
+                  children: [
+                    for (final note in taxYearNotes(
+                      AppLocalizations.of(context),
+                      QuoinFormat.of(context),
+                      report,
+                      report.taxYear(year),
+                    ))
+                      Text(note),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -135,9 +153,9 @@ void main() {
       DateTime.utc(2026, 11, 23),
     );
 
-    expect(find.text('Impuesto estimado de 2026'), findsOneWidget);
+    expect(find.text('Base del ahorro de 2026'), findsOneWidget);
     expect(find.text('3,80 €'), findsOneWidget);
-    expect(rowWith('Saldo de ganancias y pérdidas', '0,00 €'), findsOne);
+    expect(rowWith('Cuenta este año', '0,00 €'), findsOne);
     expect(
       rowWith('Saldo de rendimientos del capital mobiliario', '+20,00 €'),
       findsOne,
@@ -153,7 +171,7 @@ void main() {
     expect(rowWith('Bruto del año', '120,00 €'), findsOne);
     expect(rowWith('Dividendos exentos', '100,00 €'), findsOne);
     expect(rowWith('Saldo tras el arrastre', '+20,00 €'), findsOne);
-    expect(find.textContaining('exentos hasta 1500 € al año'), findsOne);
+    expect(find.textContaining('exentos hasta 1.500 € al año'), findsOne);
     expect(find.textContaining('Los intereses de diciembre'), findsOne);
     expect(find.textContaining('pero sí rendimientos'), findsOne);
 

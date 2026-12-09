@@ -6,9 +6,8 @@ import 'package:test/test.dart';
 
 const settings = {'residence': 'bizkaia', 'residenceHlc': null};
 
-/// An incoming file as the contract writes it, with what it omits filled in.
 Map<String, Object?> file(Map<String, Object?> fields) => {
-      'schemaVersion': 1,
+      'schemaVersion': syncSchemaVersion,
       'deviceName': null,
       'settings': settings,
       ...fields,
@@ -90,7 +89,7 @@ void main() {
       expect(row.fxSource, 'IDENTITY');
       expect(row.funding, 'CASH');
       expect(row.note, isNull);
-      expect(instrument.thesis, 'CORE');
+      expect(instrument.thesis, isNull);
       expect(instrument.hedgedToBase, isFalse);
       expect(read.targets, isEmpty);
       expect(read.peers, isEmpty);

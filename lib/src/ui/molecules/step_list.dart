@@ -41,20 +41,6 @@ class StepList extends StatelessWidget {
         for (final (i, step) in steps.indexed)
           Stack(
             children: [
-              if (i < steps.length - 1)
-                PositionedDirectional(
-                  start: marker / 2,
-                  top: marker,
-                  bottom: 0,
-                  child: SizedBox(
-                    width: 1,
-                    child: ColoredBox(
-                      color: step.status == StepStatus.done
-                          ? c.accent
-                          : c.border,
-                    ),
-                  ),
-                ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: QuoinSpace.card,
@@ -75,7 +61,7 @@ class StepList extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.only(
                         top: QuoinSpace.xs,
-                        bottom: i < steps.length - 1 ? QuoinSpace.section : 0,
+                        bottom: i < steps.length - 1 ? QuoinSpace.gutter : 0,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,11 +78,7 @@ class StepList extends StatelessWidget {
                           if (step.detail case final detail?)
                             Text(
                               detail,
-                              style: type.secondary.copyWith(
-                                color: step.status == StepStatus.pending
-                                    ? c.faint
-                                    : c.muted,
-                              ),
+                              style: type.secondary.copyWith(color: c.muted),
                             ),
                           if (step.child case final child?) ...[
                             const SizedBox(height: QuoinSpace.m),
@@ -137,6 +119,7 @@ class _Marker extends StatelessWidget {
         shape: CircleBorder(
           side: BorderSide(
             color: status == StepStatus.pending ? c.border : c.accent,
+            width: status == StepStatus.current ? 1.5 : 1,
           ),
         ),
       ),

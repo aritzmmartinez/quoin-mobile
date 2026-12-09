@@ -111,12 +111,10 @@ void main() {
     await tester.tap(_tab('Ajustes'));
     await tester.pumpAndSettle();
     final row = find.text('Residencia fiscal');
-    await tester.ensureVisible(row);
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(row, 200, scrollable: verticalLists.first);
     expect(find.text('Bizkaia'), findsOneWidget);
 
-    await tester.tap(row);
-    await tester.pumpAndSettle();
+    await tapInList(tester, row);
     expect(
       find.text(
         'La deducción por rentas obtenidas en Ceuta y Melilla no se '

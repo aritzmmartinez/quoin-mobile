@@ -41,7 +41,8 @@ class ResultView<T> extends StatelessWidget {
         StorageFailure() ||
         NetworkFailure() ||
         ImportFailure() ||
-        SyncFailure() => failed(),
+        SyncFailure() ||
+        DeviceAuthFailure() => failed(),
       },
       null when value.hasError => failed(),
       null => QuoinPage(title: title, body: const SizedBox.shrink()),

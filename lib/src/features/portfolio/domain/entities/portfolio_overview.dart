@@ -93,6 +93,7 @@ class PortfolioOverview {
     required this.summary,
     required this.holdings,
     required this.allocation,
+    this.allocationAtCost = 0,
     required this.top,
     required this.issues,
     required this.unconvertible,
@@ -102,6 +103,7 @@ class PortfolioOverview {
   final PortfolioSummary summary;
   final List<Holding> holdings;
   final List<AllocationSlice> allocation;
+  final int allocationAtCost;
   final List<Holding> top;
   final List<ValuationIssue> issues;
   final List<String> unconvertible;

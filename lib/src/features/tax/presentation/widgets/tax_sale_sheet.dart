@@ -89,6 +89,7 @@ class TaxSaleSheet extends StatelessWidget {
     String units(Dec quantity) => unitsText(l10n, format, type, quantity);
     final until = windowOpenUntil(gain, today);
     final notice = gain.unlistedNotice;
+    final updated = sale.historicalCost != sale.costRemoved;
 
     Widget pair(Widget label, Widget value) => MergeSemantics(
       child: Padding(
@@ -112,6 +113,7 @@ class TaxSaleSheet extends StatelessWidget {
       Text(label, style: t.secondary.copyWith(color: c.body)),
       Text(
         value,
+        semanticsLabel: spoken(context, value),
         textAlign: TextAlign.end,
         style: t.secondary.mono.copyWith(color: c.text),
       ),
@@ -124,6 +126,7 @@ class TaxSaleSheet extends StatelessWidget {
           format.quantity(quantity),
           t.secondary.mono,
         ),
+        semanticsLabel: spoken(context, units(quantity)),
         textAlign: TextAlign.end,
         style: t.secondary.copyWith(color: c.text),
       ),
@@ -137,13 +140,16 @@ class TaxSaleSheet extends StatelessWidget {
             decimals: 1,
             floorNonZero: true,
           ),
-          format.money(Money.parse('0.01')),
+          format.plain.money(Money.parse('0.01')),
         ),
       if (until != null)
         l10n.taxWindowOpenReason(format.day(CalendarDate.parse(until))),
       if (notice != null)
         switch (territory) {
-          Territory.bizkaia => l10n.taxUnlistedReason,
+          Territory.bizkaia ||
+          Territory.gipuzkoa ||
+          Territory.alava => l10n.taxUnlistedReason,
+          Territory.navarra => l10n.taxUnlistedReasonNavarra,
           Territory.comun => l10n.taxUnlistedReasonComun,
         }(format.date(notice.buyTs, zone)),
     ];
@@ -180,7 +186,17 @@ class TaxSaleSheet extends StatelessWidget {
                 l10n.saleReceived,
                 format.money(sale.gross.subtract(sale.fees)),
               ),
-              CountEntry(l10n.saleCostLabel, format.money(sale.costRemoved)),
+              if (updated) ...[
+                CountEntry(
+                  l10n.saleCostHistorical,
+                  format.money(sale.historicalCost),
+                ),
+                CountEntry(
+                  l10n.saleCostUpdated,
+                  format.money(sale.costRemoved),
+                ),
+              ] else
+                CountEntry(l10n.saleCostLabel, format.money(sale.costRemoved)),
               CountEntry(l10n.saleFees, format.money(sale.fees)),
             ],
           ),
@@ -190,13 +206,22 @@ class TaxSaleSheet extends StatelessWidget {
             children: [
               for (final lot in sale.lots)
                 pair(
-                  Text(
+                  switch ([
                     l10n.taxLotLine(
                       units(lot.quantity),
                       format.date(lot.acquiredAt, zone),
                     ),
-                    style: t.secondary.tabular.copyWith(color: c.body),
-                  ),
+                    if (lot.coefficient case final k?)
+                      l10n.taxLotCoefficient(
+                        format.plain.quantity(Dec.parse(k), minDecimals: 3),
+                      ),
+                  ].join(' · ')) {
+                    final text => Text(
+                      text,
+                      semanticsLabel: spoken(context, text),
+                      style: t.secondary.tabular.copyWith(color: c.body),
+                    ),
+                  },
                   switch (format.money(lot.unitCost)) {
                     final price => Text.rich(
                       markedSpan(
@@ -204,6 +229,7 @@ class TaxSaleSheet extends StatelessWidget {
                         price,
                         t.secondary.mono.copyWith(color: c.text),
                       ),
+                      semanticsLabel: spoken(context, l10n.taxLotAt(price)),
                       textAlign: TextAlign.end,
                       style: t.secondary.copyWith(color: c.muted),
                     ),
@@ -295,6 +321,25 @@ class TaxSaleSheet extends StatelessWidget {
     final deferred = deferredText(l10n, format, gain.nonComputable);
     final carried = deferredText(l10n, format, gain.carriedOver);
     final figure = t.secondary.mono.copyWith(color: c.text);
+    final repurchase = TextSpan(
+      children: [
+        TextSpan(
+          text: l10n.taxRepurchasedIn(
+            format.quantity(a.repurchased),
+            units(gain.sale.quantity),
+            window,
+          ),
+        ),
+        if (!gain.nonComputable.isZero) ...[
+          const TextSpan(text: ' '),
+          markedSpan(l10n.taxDeferredPart(deferred), deferred, figure),
+        ],
+        if (!gain.carriedOver.isZero) ...[
+          const TextSpan(text: ' '),
+          markedSpan(l10n.taxCarriedPart(carried), carried, figure),
+        ],
+      ],
+    );
     return Container(
       padding: const EdgeInsets.all(QuoinSpace.card),
       decoration: ShapeDecoration(
@@ -310,29 +355,8 @@ class TaxSaleSheet extends StatelessWidget {
           QuoinIcon(QuoinIcons.buyBack, size: QuoinIconSize.row, color: c.body),
           Expanded(
             child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: l10n.taxRepurchasedIn(
-                      format.quantity(a.repurchased),
-                      units(gain.sale.quantity),
-                      window,
-                    ),
-                  ),
-                  if (!gain.nonComputable.isZero) ...[
-                    const TextSpan(text: ' '),
-                    markedSpan(
-                      l10n.taxDeferredPart(deferred),
-                      deferred,
-                      figure,
-                    ),
-                  ],
-                  if (!gain.carriedOver.isZero) ...[
-                    const TextSpan(text: ' '),
-                    markedSpan(l10n.taxCarriedPart(carried), carried, figure),
-                  ],
-                ],
-              ),
+              repurchase,
+              semanticsLabel: spoken(context, repurchase.toPlainText()),
               style: t.secondary.copyWith(color: c.body, height: 1.5),
             ),
           ),

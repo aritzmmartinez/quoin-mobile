@@ -14,8 +14,6 @@ CREATE TABLE "Instrument" (
     "exposureLeafId" TEXT,
     "ter" TEXT,
     "hedgedToBase" BOOLEAN NOT NULL DEFAULT 0,
-    "thesis" TEXT NOT NULL DEFAULT 'CORE'
-        CHECK ("thesis" IN ('CORE', 'CONVICTION', 'TACTICAL')),
     "createdAt" DATETIME NOT NULL,
     -- The sync mark of each hand-set field (the exposure pair shares one).
     -- Null: not changed since the column was added.
@@ -23,7 +21,9 @@ CREATE TABLE "Instrument" (
     "exposureHlc" TEXT,
     "terHlc" TEXT,
     "hedgedToBaseHlc" TEXT,
-    "thesisHlc" TEXT
+    "thesisHlc" TEXT,
+    -- Null: nobody has classified the instrument.
+    "thesis" TEXT CHECK ("thesis" IN ('CORE', 'CONVICTION', 'TACTICAL'))
 ) AS InstrumentRow;
 
 CREATE TABLE "LedgerEntry" (
@@ -59,6 +59,7 @@ CREATE TABLE "LedgerEntry" (
     "externalId" TEXT,
     "note" TEXT,
     "createdAt" DATETIME NOT NULL,
+    "hlc" TEXT,
     CONSTRAINT "LedgerEntry_type_check" CHECK ("type" IN ('BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'INTEREST'))
 ) AS LedgerEntryRow;
 

@@ -39,9 +39,6 @@ class ImportRepositoryImpl implements ImportRepository {
     final residence = await _store.residence();
     final known = Residence.values.asNameMap()[residence];
     if (known == null) throw UnsupportedResidenceException(residence);
-    // No prices: a reward or swap Kraken does not value is valued on the PC
-    // only and arrives by sync, so each such row has one author and the two
-    // sides never book it at different prices.
     return IngestContext(
       zone: jurisdictionOf(known).zone,
       rates: rateBookFrom(await _rates.all()),
@@ -51,11 +48,11 @@ class ImportRepositoryImpl implements ImportRepository {
   });
 
   @override
-  Future<Result<Set<(String, String)>>> existing(List<LedgerEvent> events) =>
-      _stored(() => _store.existing(events));
+  Future<Result<StoredRows>> stored(List<LedgerEvent> events) =>
+      _stored(() => _store.stored(events));
 
   @override
-  Future<Result<Set<(String, String)>>> commit(MappedBatch batch) =>
+  Future<Result<StoredRows>> commit(MappedBatch batch) =>
       _stored(() => _store.write(batch, _now()));
 
   @override

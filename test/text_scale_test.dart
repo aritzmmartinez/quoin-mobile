@@ -88,13 +88,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await tester.scrollUntilVisible(
+      find.byType(SaleRow),
+      200,
+      scrollable: verticalLists.first,
+    );
     final sale = find.byType(SaleRow).first;
-    await tester.ensureVisible(sale);
     await tester.pumpAndSettle();
     await tester.tap(sale);
     await tester.pumpAndSettle();
     await closeSheet(find.text('Has recibido'));
-    await tester.tap(find.text('Fiscal (Bizkaia)'));
+    await tester.tap(find.text('Fiscal'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Cómo se calcula').last);
     await tester.pumpAndSettle();

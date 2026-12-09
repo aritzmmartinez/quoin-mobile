@@ -68,6 +68,13 @@ class SyncDetailView extends StatelessWidget {
     ];
     final rows = [
       if (d.inKind > 0) CountEntry(l10n.syncInKind, '${d.inKind}'),
+      if (d.corrected > 0)
+        CountEntry(
+          l10n.syncCorrected,
+          '${d.corrected}',
+          note: l10n.syncCorrectedHelp,
+        ),
+      if (d.replaced > 0) CountEntry(l10n.syncReplaced, '${d.replaced}'),
       if (d.residence)
         CountEntry(l10n.syncFieldResidence, l10n.syncResidenceChanged),
     ];
@@ -201,6 +208,10 @@ class SyncDetailView extends StatelessWidget {
         QuoinFormat.of(context).day(CalendarDate.parse(r.subject)),
       ),
       ResolvedKind.holdings => l10n.syncConflictHoldings(r.subject),
+      ResolvedKind.ledger => [
+        l10n.syncSetAsideOperation,
+        if (r.subject.isNotEmpty) r.subject,
+      ].join(' · '),
     };
     final side = switch (r.resolution) {
       Resolution.keep => l10n.syncKeepPhone,
@@ -324,9 +335,10 @@ List<Widget> setAsideRows(BuildContext context, Cut<SetAsideRow> rows) {
               ),
               Text(
                 [
-                  _instantDay(context, row.ts),
+                  instantDay(context, row.ts),
                   l10n.syncSetAsideDiffers(
-                    {for (final f in row.fields) _column(l10n, f)}.join(', '),
+                    {for (final f in row.fields) ledgerColumnLabel(l10n, f)}
+                        .join(', '),
                   ),
                 ].join(' · '),
                 style: type.secondary.tabular.copyWith(color: c.muted),
@@ -343,10 +355,13 @@ List<Widget> setAsideRows(BuildContext context, Cut<SetAsideRow> rows) {
   ];
 }
 
+/// With [setAside] false the rows set aside are left to the cards that
+/// settle them.
 List<Widget> syncDetailSections(
   BuildContext context, {
   required SyncDetail toPhone,
   required SyncDetail toPc,
+  bool setAside = true,
 }) {
   final l10n = AppLocalizations.of(context);
   final upToDate = toPhone.writesNothing && toPc.writesNothing;
@@ -354,7 +369,11 @@ List<Widget> syncDetailSections(
     if (upToDate && toPhone.setAside.total == 0)
       RuledLine(l10n.syncUpToDate)
     else ...[
-      SyncDetailView(detail: toPhone, direction: SyncDirection.toPhone),
+      SyncDetailView(
+        detail: toPhone,
+        direction: SyncDirection.toPhone,
+        setAside: setAside,
+      ),
       SyncDetailView(
         detail: toPc,
         direction: SyncDirection.toPc,
@@ -367,7 +386,8 @@ List<Widget> syncDetailSections(
 String syncDetailSummary(AppLocalizations l10n, LastSync last) {
   final both = [last.toPhone, last.toPc];
   int sum(int Function(SyncDetail) of) => both.fold(0, (n, d) => n + of(d));
-  final rows = sum((d) => d.ledgerRows + d.inKind);
+  final rows = sum((d) => d.ledgerRows + d.inKind + d.corrected);
+  final replaced = sum((d) => d.replaced);
   final instruments = sum(
     (d) => d.newInstruments.total + d.changedInstruments.total,
   );
@@ -381,6 +401,7 @@ String syncDetailSummary(AppLocalizations l10n, LastSync last) {
     if (targets > 0) l10n.syncDetailTargets(targets),
     if (compositions > 0) l10n.syncDetailCompositionsCount(compositions),
     if (both.any((d) => d.residence)) l10n.syncDetailResidence,
+    if (replaced > 0) l10n.syncDetailReplacedCount(replaced),
     if (resolved > 0) l10n.syncDetailResolvedCount(resolved),
     if (setAside > 0) l10n.syncDetailSetAsideCount(setAside),
   ];
@@ -426,21 +447,22 @@ List<String> _typeCounts(AppLocalizations l10n, Map<String, int> ledger) {
   ];
 }
 
-String _column(AppLocalizations l10n, String column) => switch (column) {
-  'ts' => l10n.syncColumnDate,
-  'type' => l10n.syncColumnType,
-  'instrumentId' => l10n.syncColumnInstrument,
-  'quantity' => l10n.syncColumnQuantity,
-  'price' => l10n.syncColumnPrice,
-  'grossAmount' || 'originalAmount' => l10n.syncColumnAmount,
-  'fees' => l10n.syncColumnFees,
-  'taxWithheld' => l10n.syncColumnTax,
-  'currency' || 'originalCurrency' => l10n.syncColumnCurrency,
-  _ => l10n.syncColumnOther,
-};
+String ledgerColumnLabel(AppLocalizations l10n, String column) =>
+    switch (column) {
+      'ts' => l10n.syncColumnDate,
+      'type' => l10n.syncColumnType,
+      'instrumentId' => l10n.syncColumnInstrument,
+      'quantity' => l10n.syncColumnQuantity,
+      'price' => l10n.syncColumnPrice,
+      'grossAmount' || 'originalAmount' => l10n.syncColumnAmount,
+      'fees' => l10n.syncColumnFees,
+      'taxWithheld' => l10n.syncColumnTax,
+      'currency' || 'originalCurrency' => l10n.syncColumnCurrency,
+      _ => l10n.syncColumnOther,
+    };
 
 /// This view has no residence, so a row's day is read on the phone's clock.
-String _instantDay(BuildContext context, String ts) {
+String instantDay(BuildContext context, String ts) {
   final at = DateTime.parse(ts).toLocal();
   return QuoinFormat.of(context).day(CalendarDate(at.year, at.month, at.day));
 }

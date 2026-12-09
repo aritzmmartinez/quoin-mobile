@@ -63,6 +63,12 @@ class PortfolioLocalDataSource {
     );
   });
 
+  Future<List<PriceSnapshotRow>> priceSeries(String instrumentId) =>
+      _guard(() => _prices.seriesOf(instrumentId).get());
+
+  Future<List<PriceSnapshotRow>> priceHistories(List<String> instrumentIds) =>
+      _guard(() => _prices.seriesOfAll(instrumentIds).get());
+
   Future<void> replaceWithSample(DateTime now) => _guard(() async {
     final sample = SamplePortfolio(now);
     await _db.transaction(() async {
@@ -113,6 +119,7 @@ class PortfolioLocalDataSource {
   Future<void> _deletePrices() async {
     await _prices.delete(_prices.priceSnapshot).go();
     await _prices.delete(_prices.priceSeries).go();
+    await _prices.delete(_prices.krakenSeries).go();
   }
 
   Future<T> _guard<T>(Future<T> Function() body) async {

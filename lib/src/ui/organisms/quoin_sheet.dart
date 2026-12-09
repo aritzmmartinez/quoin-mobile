@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
@@ -55,6 +56,7 @@ Future<T?> showQuoinSheet<T>(
                           if (subtitle != null)
                             Text(
                               subtitle,
+                              semanticsLabel: spoken(sheet, subtitle),
                               style: type.secondary.tabular.copyWith(
                                 color: c.muted,
                               ),

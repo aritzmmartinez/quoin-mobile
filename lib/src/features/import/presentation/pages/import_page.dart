@@ -4,10 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
-import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/features/import/presentation/providers/import_providers.dart';
 import 'package:quoin/src/features/import/presentation/widgets/import_steps.dart';
-import 'package:quoin/src/ui/atoms/quoin_icon.dart';
+import 'package:quoin/src/ui/atoms/quoin_circle_button.dart';
 import 'package:quoin/src/ui/templates/quoin_page.dart';
 
 class ImportPage extends ConsumerStatefulWidget {
@@ -78,7 +77,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             onPressed: state.preview!.toWrite == 0 ? null : flow.commit,
             child: Text(l10n.importConfirm(state.preview!.toWrite)),
           ),
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(l10n.importCancel),
           ),
@@ -94,12 +93,9 @@ class _ImportPageState extends ConsumerState<ImportPage> {
 
     return Scaffold(
       body: QuoinPage.list(
-        title: l10n.importCsv,
-        leading: IconButton(
-          icon: const QuoinIcon(QuoinIcons.close),
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        title: '',
+        leading: QuoinCircleButton.close(context),
+        center: Text(l10n.quoinStepOf(step, 3)),
         subheader: ImportProgress(step: step, total: 3),
         actions: actions,
         children: [body],

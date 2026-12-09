@@ -68,10 +68,13 @@ decimal text, days `YYYY-MM-DD`, instants ISO-8601 UTC text.
 
 The price histories live apart, in `PricesDatabase` (`prices.drift`, under
 `files/prices/`): `PriceSnapshot` with Quoin's columns and unique key but no
-foreign key to `Instrument`, and `PriceSeries`, the version of each series as
-the PC named it. They are a cache: derived, fetched again from the PC, never
-synced, and left out of every Android backup, which a separate file makes a
-single rule. Version 3 of the main database drops its `PriceSnapshot`.
+foreign key to `Instrument`; `PriceSeries`, the version of each series as
+the PC named it; and `KrakenSeries`, the pair of each series the phone took
+from Kraken itself. An instrument has a row in one of the two, never both,
+and that origin owns all its rows. They are a cache: derived, fetched again,
+never synced, and left out of every Android backup, which a separate file
+makes a single rule. Version 3 of the main database drops its
+`PriceSnapshot`; version 2 of `PricesDatabase` adds `KrakenSeries`.
 
 Migrations are hand-written steps in `QuoinDatabase.migration`, one per
 version, each against that version's frozen schema (`quoin_database.steps.dart`),
@@ -89,8 +92,8 @@ chain through `quoin_core` (`overviewOf`): positions, prices in euros, market
 values, summary, allocation and top positions. Movimientos (`movementsOf`) and
 the instrument page (`instrumentDetailOf`) read the same ledger; Realizado
 (`features/tax`, `realizedReportOf`) puts the AVCO sales next to the tax
-history of the residence's territory (Bizkaia, or régimen común for `comun` and
-`canarias`), and builds a fiscal year's view when it is chosen.
+history of the residence's territory (Bizkaia, Gipuzkoa, Álava, Navarra, or
+régimen común for `comun` and `canarias`), and builds a fiscal year's view when it is chosen.
 
 ## Import
 
@@ -109,12 +112,16 @@ An import is a `MappedBatch`. `PlanImport` reads what the adapters need from the
 store (`IngestContext`: the residence's zone, the stored ECB rates, crypto price
 histories, instrument names, Kraken refids booked as rewards), plans, and when
 rows lack a rate fetches the missing series and plans again, as Quoin's
-`planWithRates`. The wizard previews the batch (new and existing operations, by
-`(source, externalId)`; discards, notices and row errors with their detail), and
-only on confirmation `ImportLocalDataSource.write` stores it in one
-transaction: instruments upserted without their manual fields, events not yet
-stored inserted, and stored cash rows the batch knows to be in kind marked
-`IN_KIND` (never back). `CommitImport` checks every event against the ledger's
+`planWithRates`. The wizard previews the batch (operations new, completed,
+corrected and already stored, by `(source, externalId)`; discards, notices and
+row errors with their detail, each row named by the instant it was read as, in
+the residence's zone), and only on confirmation `ImportLocalDataSource.write`
+stores it in one transaction: instruments upserted without their manual
+fields, events not yet stored inserted, and stored rows moved along the
+rewrite registry (`ledger-rewrites.json`: funding `CASH` to `IN_KIND`, a Trade
+Republic interest's withholding from zero to its amount; never back). Trade
+Republic rows that share a `transaction_id` are read once when identical, and
+are one `duplicate-id` error when they differ. `CommitImport` checks every event against the ledger's
 write rules first. A refused file opens a modal that names the reason and says
 the portfolio was not changed. The review shows dates in the residence's zone,
 as the web does, not the device's. Debug builds can run the wizard over an
@@ -143,6 +150,45 @@ reads no rate book back (`withBook: false`). Tests answer for the ECB with
 the only other traffic is the sync with the user's PC (`docs/privacy.md`).
 Kraken rewards and swaps without Kraken's own USD figure are valued from
 stored prices only; the price histories come from the PC.
+
+## Prices from Kraken
+
+Optional (Settings → Prices, off by default, a device preference): the phone
+asks Kraken's public API itself, with the rule Quoin uses (`readKrakenOhlc`,
+`readKrakenTrade`, checked against `kraken.json`). The pair is
+`effectiveKrakenSymbol`: the instrument's own when it has a «/», else, for a
+`CRYPTO`, `krakenSymbolFor(id)`, also when it carries a Yahoo symbol the
+phone cannot use. It is worked out on reading and never written to the
+instrument, so it changes neither sync nor its marks.
+
+**Who owns a series.** A PC's series with a candle in the last 7 days
+(counted from yesterday's) wins and Kraken leaves it alone; one without goes
+to Kraken whole, whether or not a PC is paired, since a paired PC may not
+answer for weeks. A PC answer with rows as recent takes the instrument back
+(the phone sent no version, so it is a full series); an empty answer or one
+as stale never replaces Kraken's, or the two would take turns on every sync.
+A change of origin or pair deletes every row first, as Quoin's
+`replaceHistory` does with a new symbol: series are never mixed. Turning the
+switch off deletes every Kraken series; the PC's are untouched.
+
+**A pass** (`PullKrakenPrices`, after the sync on opening and on pull to
+refresh) plans each instrument (`planKrakenStep`): the 720 daily candles
+Kraken keeps the first time or after a change of owner, else the candles
+from a week before the newest one, only when yesterday's is missing; and the
+last trade (`Trades?count=1`) as the live quote, if under 7 days old. A pair
+is held in memory for 5 minutes after it answers and 12 hours when Kraken
+has nothing for it (`KrakenHold`). Every request waits its turn in one
+`KrakenQueue` per process, a second apart, as Kraken asks; the first failure
+(offline, rate limit, any error other than an unknown pair) ends the pass.
+Then `EnsureRates` brings the rates of a dollar pair.
+
+**Writing** (`planKrakenWrite`) is Quoin's `planDailyWrite` reduced, with no
+contract of its own: there is no second writer in a Kraken series to
+reconcile, and days are UTC days, which Kraken's candles are. A candle
+replaces every row of its day, the live quote included; a new live quote
+(`KRAKEN_LIVE`) replaces the older one and is kept only while its day has no
+candle. The local data source plans again inside the transaction and writes
+nothing if the series changed hands meanwhile.
 
 ## Sync
 
@@ -173,13 +219,22 @@ travels as a tombstone (a kept version with another content is reissued under
 the tombstone's mark). A resolution that fits no conflict throws
 `UnknownResolution`, and while any conflict is open nothing is applied.
 
-**Ledger set aside.** A ledger row has no mark. When both sides hold a
-`source::externalId` with another content (compared as the exact text of each
-field, `ts` as an instant), the row is set aside, not conflicted: each side
-keeps its own, the rest applies, and the row is listed. A linked operation
-(a swap's legs) is set aside whole, by the link on either side; a Kraken reward
-(two unlinked rows) is set aside in both rows. Amounts are never re-serialised
-through `Dec`.
+**Ledger, by operation.** A ledger row has a mark (`hlc`) only once it was
+replaced by a choice. Rows are merged per operation (`operationKeyOf`: a
+link's legs share one, and a Kraken reward's `refid:income` belongs to its
+`refid`), compared as the exact text of each field, `ts` as an instant, never
+`hlc`. An operation whose rows differ is decided first by the newest mark of
+its rows on each side, as a field is: the side with news replaces the other's
+differing rows whole (`replace`). When no mark decides, the rewrite registry
+(`ledger_rewrites.dart`, checked against `ledger-rewrites.json`) joins what it
+covers (`rewrite`). Anything else is set aside, not conflicted: each side
+keeps its own, the rest applies, and the operation is listed, until the user
+settles it with `ledger:<operation>`: `take` replaces the differing rows with
+the PC's, `keep` leaves them, and either way every local row of the operation
+is marked afresh so the choice travels. An unsettled operation never blocks
+the sync. A choice for an operation no longer set aside (`liveResolutions`)
+is dropped before the merge, and the sync screen drops it when it reads the
+state again. Amounts are never re-serialised through `Dec`.
 
 **Applying.** `SyncLocalDataSource.importExchange` reads, merges and writes in
 one drift transaction, so a write from elsewhere waits for it and the plan is
@@ -215,10 +270,22 @@ territory this version does not know and that the app must be updated.
   state holding the invented debug data (`QSAMPLE`), whole: filtering it would
   leave references to what was filtered.
 - *Device id.* A copied database keeps its device id, and two phones would sign
-  as one. `DeviceIdentityDataSource.claim` compares the id with the one this
-  install took (a file left out of every Android backup), gives the database a
-  new id when they differ, and keeps the old id as a peer seen up to its last
-  mark. A sync calls it first and stops if it fails.
+  as one; a database restored behind the marks it already handed out would
+  issue them again. `install_id` (left out of every Android backup) holds the
+  id this install claimed and the newest mark it handed out (`InstallRecord`;
+  a file of the id alone, as earlier versions wrote it, vouches for its id
+  with no mark). Unlike Quoin, which gives itself a new id on the first start
+  after the update that brought the mark, the phone keeps it: a phone is
+  restored through Android's backup, which never carries `install_id`, so a
+  restored phone has no record and takes a new id anyway. `DeviceIdentityDataSource.claim` gives the database a new id
+  when there is no record, when the record names another id, or when the
+  database's clock is behind that mark (`decideClaim`), and keeps the old id
+  as a peer seen up to the database's clock (`rotateDevice`). A sync calls it
+  first and stops if it fails. Before each `POST /v1/sync` the export's mark,
+  already committed in the database, is written to the record (atomically,
+  never lowered); only then is it sent. A send that fails leaves a mark ahead
+  that decides nothing; the other order would rotate a database that is not
+  behind.
 - *Kraken.* A reward or swap without Kraken's own USD figure is valued on the
   PC only and arrives by sync, so each such row has one author and the two
   sides never book it at different prices.
@@ -250,16 +317,19 @@ imports it, swapped for a fake in tests (`qrScannerProvider`).
 **A sync** (`SyncNow`) is a pass over every paired PC: claim the device id;
 `hello` to every PC at once, with a three-second wait; then, one PC after
 another, `GET /v1/sync` for its state and ETag, its identity, `importExchange`
-here, and `POST /v1/sync` with the merged state and `If-Match` (starting
-that PC again once on 409). When a later PC brought changes, the PCs
-synced before it get one more sync, so one pass carries each PC's changes to
-the others. One PC's failure never stops the rest; «No encuentro tu Quoin»
+here, the export's mark recorded (above), and `POST /v1/sync` with the
+merged state and `If-Match` (starting that PC again once on 409). When a
+later PC brought changes, the PCs synced before it get one more sync, so one
+pass carries each PC's changes to the others. One PC's failure never stops the rest; «No encuentro tu Quoin»
 only when none answered (`SyncPass.noneAnswered`). A PC's first sync is a dry
 run that previews both directions (`SyncPreview`) until the user confirms
 that PC. Open conflicts return `SyncConflicts` and write nothing; the screen
 shows the PCs that wait one at a time and runs the pass again after each
 answer, so the next PC's conflicts are worked out against what was just
-written. The pass ends with the exchanges, and so do the pull and the result
+written. Operations set aside come as cards (`SetAsideCard`: the instrument,
+both versions side by side with what differs marked, amounts hidden when the
+user hides them) with «Mantener la del móvil» or «Tomar la de “<PC>”»; they
+never block, and «Resolver» runs the pass again with the choices. The pass ends with the exchanges, and so do the pull and the result
 screen; its follow-up (`FinishSync`: the merges' effects, then the price
 histories and their rates) runs in the background with its own state
 (`SyncStatus.finishing`, `followUp`) and reloads the ledger, so every
@@ -321,8 +391,10 @@ already confirmed.
 **Detail** (`syncDetail`, quoin_core). What a merge plan writes, by name and
 never with ids or amounts: instruments new and changed (which fields),
 ledger rows by type, targets added and deleted, fund compositions, the
-residence, rows set aside (day, type, instrument, which columns differ) and
-the conflicts the user settled, built from the conflicts as shown and the
+residence, rows moved by the registry (in kind, withholding), operations
+whose rows changed on that side (replaced by the other's version), rows set
+aside (day, type, instrument, which columns differ) and the conflicts and
+operations the user settled, each with the side chosen, built from the conflicts as shown and the
 answers given, so `merge` stays Quoin's. Lists keep 20 names and their whole
 count. The preview, the result screen and a PC's sheet show it with
 `SyncDetailView`; the PC's row adds a one-line summary. The last completed

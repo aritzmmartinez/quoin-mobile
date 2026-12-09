@@ -9,6 +9,7 @@ final class ExchangeImport {
     required this.counts,
     required this.detail,
     required this.instrumentNames,
+    this.setAside = const [],
   });
 
   final ImportStatus status;
@@ -16,6 +17,7 @@ final class ExchangeImport {
   final PlanCounts counts;
   final SyncDetail detail;
   final Map<String, String> instrumentNames;
+  final List<SetAsideOperation> setAside;
 
   List<Effect> get pendingEffects =>
       status == ImportStatus.applied ? plan.effects : const [];

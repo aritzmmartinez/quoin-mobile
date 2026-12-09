@@ -36,6 +36,7 @@ enum RowErrorReason with Coded {
   invalidNumber('invalid-number'),
   missingInstrument('missing-instrument'),
   wrongFieldCount('wrong-field-count'),
+  duplicateId('duplicate-id'),
   unexpected('unexpected');
 
   const RowErrorReason(this.code);
@@ -91,21 +92,28 @@ final class DiscardDetail {
 }
 
 final class RowRef {
-  const RowRef({this.externalId, this.position, this.date, this.type});
+  const RowRef({this.externalId, this.position, this.at, this.date, this.type});
 
   factory RowRef.of(
-      String? externalId, int position, String? date, String? type) {
+    String? externalId,
+    int position,
+    String? date,
+    String? type,
+    DateTime? at,
+  ) {
     final id = externalId?.trim() ?? '';
     return RowRef(
       externalId: id.isEmpty ? null : id,
       position: id.isEmpty ? position : null,
-      date: date,
+      at: at?.toUtc(),
+      date: at == null ? date : null,
       type: type,
     );
   }
 
   final String? externalId;
   final int? position;
+  final DateTime? at;
   final String? date;
   final String? type;
 }
@@ -159,12 +167,13 @@ final class KrakenLegacyExport extends IngestRejection {
 }
 
 final class KrakenBalanceMismatch extends IngestRejection {
-  const KrakenBalanceMismatch(this.asset, this.wallet, this.date);
+  const KrakenBalanceMismatch(this.asset, this.wallet, this.at, this.date);
 
   final String asset;
   final String wallet;
 
-  final String date;
+  final DateTime? at;
+  final String? date;
 }
 
 final class InvalidLedgerEvent extends IngestRejection {

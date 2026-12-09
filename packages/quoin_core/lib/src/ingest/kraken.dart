@@ -30,7 +30,7 @@ final class KrakenRow {
   String get amountusd => raw['amountusd'] ?? '';
   String get feeusd => raw['feeusd'] ?? '';
 
-  RowRef get ref => RowRef.of(refid, position, time, type);
+  RowRef get ref => krakenRowRef(raw, position);
 }
 
 const _columns = [
@@ -71,6 +71,17 @@ DateTime? parseKrakenTime(String time) {
   );
 }
 
+RowRef krakenRowRef(Map<String, String> raw, int position) => RowRef.of(
+      raw['refid'],
+      position,
+      raw['time'],
+      raw['type'],
+      switch (raw['time']) {
+        final time? => parseKrakenTime(time),
+        null => null,
+      },
+    );
+
 List<KrakenRow> parseKrakenCsv(String csv) {
   final read = readCsv(csv, _columns);
   if (read.missing.contains('wallet')) throw const KrakenLegacyExport();
@@ -80,14 +91,14 @@ List<KrakenRow> parseKrakenCsv(String csv) {
       if (malformed)
         throw CsvFileError(
           FileErrorReason.wrongFieldCount,
-          row: RowRef.of(raw['refid'], position, raw['time'], raw['type']),
+          row: krakenRowRef(raw, position),
         )
       else
         KrakenRow(raw, position),
   ];
 }
 
-({String asset, String wallet, String date})? findBalanceMismatch(
+({String asset, String wallet, RowRef row})? findBalanceMismatch(
   List<KrakenRow> rows,
 ) {
   final held = <(String, String), Dec>{};
@@ -101,7 +112,7 @@ List<KrakenRow> parseKrakenCsv(String csv) {
     final key = (row.asset, row.wallet);
     final before = held[key];
     if (before != null && (before + amount - fee).compareTo(balance) != 0) {
-      return (asset: row.asset, wallet: row.wallet, date: '${row.time} UTC');
+      return (asset: row.asset, wallet: row.wallet, row: row.ref);
     }
     held[key] = balance;
   }
@@ -595,7 +606,12 @@ MappedBatch planKraken(
   final rows = parseKrakenCsv(csv);
   final mismatch = findBalanceMismatch(rows);
   if (mismatch != null) {
-    throw KrakenBalanceMismatch(mismatch.asset, mismatch.wallet, mismatch.date);
+    throw KrakenBalanceMismatch(
+      mismatch.asset,
+      mismatch.wallet,
+      mismatch.row.at,
+      mismatch.row.date,
+    );
   }
   final groups = groupByRefid(rows);
   final priceAt = priceLookupFrom(prices);

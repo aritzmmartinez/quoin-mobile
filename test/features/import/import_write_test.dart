@@ -67,7 +67,7 @@ MappedBatch batchOf(
 ImportPreview previewOf(MappedBatch batch) => ImportPreview(
   batch: batch,
   broker: Broker.tradeRepublic,
-  counts: (imported: 0, completed: 0, duplicates: 0),
+  counts: (imported: 0, completed: 0, corrected: 0, duplicates: 0),
   zone: 'Europe/Madrid',
 );
 
@@ -95,8 +95,8 @@ void main() {
 
   Future<List<LedgerEntryRow>> entries() => db.select(db.ledgerEntry).get();
 
-  Future<Set<(String, String)>> stored(MappedBatch batch) async =>
-      ok(await repository.existing(batch.events));
+  Future<StoredRows> stored(MappedBatch batch) async =>
+      ok(await repository.stored(batch.events));
 
   test('a batch is written once; importing it again adds nothing', () async {
     final batch = batchOf([buy('a'), buy('b')]);
@@ -117,7 +117,12 @@ void main() {
     final batch = batchOf([buy('a'), buy('b')], operationOf: [0, 0]);
     final preview = previewOf(batch)
         .counted(countOperations(batch, await stored(batch)));
-    expect(preview.counts, (imported: 0, completed: 1, duplicates: 0));
+    expect(preview.counts, (
+      imported: 0,
+      completed: 1,
+      corrected: 0,
+      duplicates: 0,
+    ));
     expect(preview.toWrite, 1);
 
     ok(await commit(preview));
@@ -207,12 +212,35 @@ void main() {
         ),
       );
       expect(result.counts.imported, 0);
+      expect(result.counts.corrected, 1);
       final funding = {
         for (final r in await entries()) r.externalId: r.funding,
       };
       expect(funding, {'a': 'IN_KIND', 'b': 'CASH'});
     },
   );
+
+  test('interest stored with no withholding takes the one a file brings, '
+      'and never gives it back', () async {
+    InterestEvent interest(String taxWithheld) => InterestEvent(
+      id: 'id-i',
+      ts: at,
+      grossAmount: Money.parse('4.20'),
+      taxWithheld: Money.parse(taxWithheld),
+      currency: 'EUR',
+      account: 'trade-republic',
+      source: 'TR_CSV',
+      externalId: 'i',
+    );
+    ok(await commit(previewOf(batchOf([interest('0')]))));
+    final corrected = ok(await commit(previewOf(batchOf([interest('0.80')]))));
+    expect(corrected.counts.corrected, 1);
+    expect((await entries()).single.taxWithheld, '0.80');
+
+    final again = ok(await commit(previewOf(batchOf([interest('0')]))));
+    expect((again.counts.corrected, again.counts.duplicates), (0, 1));
+    expect((await entries()).single.taxWithheld, '0.80');
+  });
 
   test('an in-kind row never goes back to cash', () async {
     ok(await commit(previewOf(batchOf([buy('a', funding: Funding.inKind)]))));

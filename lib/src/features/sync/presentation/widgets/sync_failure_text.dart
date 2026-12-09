@@ -27,7 +27,9 @@ String syncFailureText(AppLocalizations l10n, Failure failure) =>
       PcRefusedFailure(:final code) => l10n.syncFailRefused(code),
       UnsupportedResidenceFailure() => l10n.residenceUnsupported,
       StorageFailure() => l10n.syncFailStorage,
-      NetworkFailure() || ImportFailure() => l10n.syncFailNetwork,
+      NetworkFailure() ||
+      ImportFailure() ||
+      DeviceAuthFailure() => l10n.syncFailNetwork,
     };
 
 String syncFailureDetail(AppLocalizations l10n, Failure failure) {

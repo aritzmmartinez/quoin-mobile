@@ -10,7 +10,7 @@ flows: `docs/ARCHITECTURE.md`.
 - `lib/src/core`: `error/` (exceptions, failures, Result), `theme/`, `l10n/`.
 - `lib/src/ui`: shared widgets by atomic level: `atoms/`, `molecules/`, `organisms/`, `templates/`.
 - `lib/src/features/<feature>/{data,domain,presentation}`: features are portfolio, import, analysis, tax, settings, sync.
-- `packages/quoin_core`: pure Dart domain shared with `../quoin`: `Dec`, `Money`, calendar, ledger, fx, swap, the portfolio projections, realised gains and the tax view by territory (Bizkaia, régimen común). Golden cases in `test/contract/` are copied from `../quoin/test/contract/` and never edited.
+- `packages/quoin_core`: pure Dart domain shared with `../quoin`: `Dec`, `Money`, calendar, ledger, fx, swap, the portfolio projections, realised gains and the tax view by territory (Bizkaia, Gipuzkoa, Álava, Navarra, régimen común). Golden cases in `test/contract/` are copied from `../quoin/test/contract/` and never edited.
 
 ## Architecture
 
@@ -40,6 +40,7 @@ flows: `docs/ARCHITECTURE.md`.
 - The fork changes only the scanner's look (`ScanOverlayView`, `activity_second.xml`, its icons) and how labels and fonts reach it: every visible string comes from Flutter (`ScanLabels`), in the app's language, and nothing native is written in English. Camera, decoder and permissions stay upstream's.
 - Anything new that leaves the phone changes `docs/privacy.md` first (source of the privacy policy and Play's Data safety form).
 - One provider per link: data source → repository → use case → screen state.
+- Heavy computing (the portfolio's chart) runs through `backgroundProvider` (`Isolate.run`); widget tests override it to run inline, as an isolate's answer never arrives in fake time.
 - A repository's provider is typed abstract in presentation and bound in `app/dependencies.dart`.
 - `ui/` widgets take data and callbacks: no features, providers or router.
 - A widget used by one feature goes in its `presentation/widgets`.
@@ -51,7 +52,7 @@ flows: `docs/ARCHITECTURE.md`.
 ## Money
 
 - Amounts and quantities are `Dec` or `Money`, never `double`.
-- Doubles only for chart coordinates and the projection loop, via `toDouble()` at the edge.
+- Doubles only for chart coordinates and the projection loop, via `toDouble()` at the edge, and for XIRR and annualising a return (`series/xirr.dart`, `periodReturns`), which solve or raise to a fractional power as the web does on JS numbers: amounts stay `Dec`, and a rate comes back as a six-place `Dec` (`fixedRate`).
 - Build them from text only (`Money.parse`, `Dec.parse`), never from a `double`.
 - `Money` has no operators on purpose: operate through its methods. `Dec` is the numeric type and has them.
 - Ratios (weights, returns) are `Dec` rounded to six places, as the web stores them.
@@ -61,7 +62,9 @@ flows: `docs/ARCHITECTURE.md`.
 ## UI
 
 - Sizes only in `QuoinType` (`core/theme/quoin_type.dart`); no widget sets `fontSize` (a test checks it).
-- Figures in Geist Mono with tabular digits, through a role's `.mono`.
+- Figures in Geist Mono with tabular digits, through a role's `.mono`; the big figure (`DisplayFigure`) is Geist Mono ExtraLight, as on the web, its decimals at half size and muted.
+- A page's title is `QuoinType.heading` with an optional `subtitle` under it (`QuoinPage`); a section within it is `QuoinSectionLabel.heading`, a hairline over it, and at large text its action goes under the title.
+- Back and close are `QuoinCircleButton` (an outlined 44 circle); a flow (import, pairing) closes with it and puts «Step n of 3» in `QuoinPage.center`, its steps as segments under it. Its buttons sit at the bottom, full width, 48 high, with the list fading into them; pages with no bar and no buttons have no fade.
 - Fonts bundled in `assets/fonts` with `OFL.txt`; never `google_fonts` (runtime download breaks the privacy policy).
 - Text scales with the system font; heights are minimums; a test at 200 % fails on overflow.
 - Scaling exceptions, commented where they live: bottom bar clamps to 1.3; display figure, row figures and segment labels shrink to one line (`FittedBox`, scaleDown).
@@ -81,7 +84,7 @@ flows: `docs/ARCHITECTURE.md`.
 - No ink ripples (`NoSplash` in the theme): a pressed control changes colour (themed `highlightColor`, button overlays) or scales (`Pressable`).
 - Icons: Hugeicons stroke rounded, stroke 1.5; declared in `core/theme/quoin_icons.dart`, drawn with `ui/atoms/quoin_icon.dart`; only those two import `hugeicons` (a test checks it).
 - Bottom bar: 4 equal tabs on a liquid glass pill and the «+» as its own glass circle, as high as the pill, 10 px away; where it sits is `QuoinBarActionPlacement` (trailing by default; leading, above, or inside the pill at the centre). Both shapes share one `QuoinGlassLayer` (one backdrop capture, no blending). `liquid_glass_widgets` only in `quoin_bar_surface.dart`; content scrolls under the bar (`QuoinPage.list`).
-- The bar's glass is `GlassQuality.premium` (the standard shader keeps a hard rim over dark backdrops), tinted at 82 % (`border` in dark, `surface` in light) with a hairline on top in both themes. Under it, one `QuoinBarFade` in the shell; tab lists reserve its height.
+- The bar's glass is `GlassQuality.premium` (the standard shader keeps a hard rim over dark backdrops), tinted at 55 % (`border` in dark, `surface` in light) with a hairline on top in both themes. Under it, one `QuoinBarFade` in the shell that never turns opaque (80 % at the edge), so content fades but shows through the glass; tab lists reserve its height.
 - Bottom bar active tab: accent icon and label plus a pill that springs under it (jumps with reduce motion); a tab scales to 0.92 when pressed and clicks with `HapticFeedback.selectionClick`.
 - Navigation bar hidden natively in `MainActivity`, which passes its inset to Flutter; never `SystemChrome.setEnabledSystemUIMode`.
 - Component gallery and the sample portfolio: debug only (`kDebugMode`, Settings → Debug), the only places for invented data, not localised.
@@ -103,11 +106,11 @@ flows: `docs/ARCHITECTURE.md`.
 - No tool or assistant marks in code, comments or docs.
 - Comments only say why (a decision, or a trap someone would break without knowing), short; never what the code already says.
 - An upstream qrscan release is brought in by hand: diff it against the version in `packages/qrscan/FORK.md`, carry the look over, and try it on a phone (reads a QR, 16 KB pages, torch, permission denied) before it lands.
-- Aritz makes the commits; write each message in `msg-N.txt` (ignored), N the commit's place in the branch.
+- Aritz makes the commits: one per branch unless there is a clear reason, its message in `msg.txt` (ignored).
 
 ## Testing on the phone
 
-- Against Quoin from `pnpm dev` with a temporary database, never the real Docker or `data/quoin.sqlite`.
+- Against Quoin from `pnpm dev` with a temporary database, or a release-candidate container named `quoin-rc*` with a volume of its own; never the real Docker, its volume or `data/quoin.sqlite`.
 - One server only, bound to `127.0.0.1` with its own ports (web and sync), never `localhost` or the defaults another `pnpm dev` may hold. Before scanning a QR, check which process listens on those ports and that the real database's mtime has not moved.
 - Never install the real app (`dev.aritzmmartinez.quoin`) or run `flutter install` against the phone (A34); only Quoin dev. The real app is installed by Aritz, signed with the upload key (`docs/release.md`, Signing).
 - Before every tap or screenshot, check Quoin dev (`dev.aritzmmartinez.quoin.dev`) has the focus (`dumpsys window`, `mCurrentFocus`); if not, stop and say so.

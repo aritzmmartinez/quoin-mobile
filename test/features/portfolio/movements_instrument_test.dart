@@ -5,6 +5,7 @@ import 'package:quoin/src/features/portfolio/domain/entities/movement.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/movements_of.dart';
 import 'package:quoin/src/features/portfolio/presentation/pages/instrument_page.dart';
 import 'package:quoin/src/features/portfolio/presentation/pages/movements_page.dart';
+import 'package:quoin/src/ui/atoms/quoin_chip.dart';
 import 'package:quoin/src/ui/molecules/group_header.dart';
 import 'package:quoin/src/ui/molecules/movement_row.dart';
 import 'package:quoin/src/ui/organisms/quoin_bottom_bar.dart';
@@ -150,9 +151,7 @@ void main() {
     expect(find.byType(MovementsPage), findsOneWidget);
     expect(find.byType(GroupHeader), findsWidgets);
 
-    await tester.tap(find.text('Todos los tipos'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Venta').last);
+    await tester.tap(find.widgetWithText(QuoinChip, 'Venta'));
     await tester.pumpAndSettle();
     expect(
       tester
@@ -179,7 +178,7 @@ void main() {
     await tester.tap(find.text('Fondo Global Indexado'));
     await tester.pumpAndSettle();
     expect(find.byType(InstrumentPage), findsOneWidget);
-    expect(find.textContaining('8131,50'), findsOneWidget);
+    expect(find.textContaining('8.131,50'), findsOneWidget);
     expect(find.text('Precio medio'), findsOneWidget);
     expect(
       find.textContaining('sobre lo que te costó', findRichText: true),
@@ -214,7 +213,7 @@ void main() {
     await tester.tap(find.text('Fondo Emergentes'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Sin precio todavía: la app aún no descarga cotizaciones.'),
+      find.text('Sin precio todavía: llega al sincronizar con el PC.'),
       findsOneWidget,
     );
   });

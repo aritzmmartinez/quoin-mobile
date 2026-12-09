@@ -6,6 +6,7 @@ import 'package:quoin/src/core/theme/quoin_theme.dart';
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/conflict_card.dart';
 import 'package:quoin/src/ui/molecules/group_header.dart';
+import 'package:quoin/src/ui/molecules/notice_row.dart';
 import 'package:quoin/src/ui/organisms/quoin_bottom_bar.dart';
 import 'package:quoin/src/ui/organisms/quoin_sheet.dart';
 import 'package:quoin_core/quoin_core.dart';
@@ -79,8 +80,7 @@ Future<void> _openPortfolio(WidgetTester tester) async {
 
 Future<void> _openInstrument(WidgetTester tester, String name) async {
   await _openPortfolio(tester);
-  await tester.tap(find.text(name));
-  await tester.pumpAndSettle();
+  await tapInList(tester, find.text(name));
 }
 
 Finder _option(String label) => find.descendant(
@@ -186,11 +186,7 @@ void main() {
     await pumpApp(tester, prefs: {'locale': 'es'}, database: db);
     await _openPortfolio(tester);
 
-    final group = find.widgetWithText(GroupHeader, 'Sin clasificar');
-    expect(group, findsOneWidget);
-    await tester.tap(
-      find.descendant(of: group, matching: find.text('Clasificar')),
-    );
+    await tester.tap(find.widgetWithText(NoticeRow, 'Clasificar'));
     await tester.pumpAndSettle();
     expect(find.textContaining('1 de 2'), findsOneWidget);
 

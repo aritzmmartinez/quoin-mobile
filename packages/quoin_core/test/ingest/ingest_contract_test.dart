@@ -68,14 +68,18 @@ Json _evaluate(Json input) {
   } on IngestRejection catch (e) {
     return {'broker': broker.code, 'rejected': _rejection(e)};
   }
+  final fields = (stored['fields'] as Json?) ?? const <String, dynamic>{};
   final existing = {
     for (final key in (stored['existing'] as List).cast<String>())
-      (key.split('::').first, key.split('::').last),
+      (key.split('::').first, key.split('::').last):
+          ((fields[key] as Json?) ?? const <String, dynamic>{})
+              .cast<String, String>(),
   };
-  final (:imported, :completed, :duplicates) = countOperations(batch, existing);
+  final (:imported, :completed, :corrected, :duplicates) =
+      countOperations(batch, existing);
   final discarded = batch.discarded.values.fold(0, (sum, n) => sum + n);
   expect(
-    imported + completed + duplicates + discarded + batch.failed,
+    imported + completed + corrected + duplicates + discarded + batch.failed,
     batch.total,
     reason: 'every operation is counted once',
   );
@@ -90,7 +94,7 @@ Json _evaluate(Json input) {
           'name': i.name,
           'type': i.type,
           'assetClass': i.assetClass,
-          'thesis': 'CORE',
+          'thesis': null,
         },
     ],
     'events': [for (final e in batch.events) _event(e)],
@@ -112,6 +116,7 @@ Json _evaluate(Json input) {
     'failed': batch.failed,
     'imported': imported,
     'completed': completed,
+    'corrected': corrected,
     'duplicates': duplicates,
   };
 }
@@ -123,10 +128,17 @@ Json _rejection(IngestRejection rejection) => switch (rejection) {
           if (row != null) 'row': _row(row),
         },
       KrakenLegacyExport() => {'reason': 'kraken-legacy-export'},
-      KrakenBalanceMismatch(:final asset, :final wallet, :final date) => {
+      KrakenBalanceMismatch(
+        :final asset,
+        :final wallet,
+        :final at,
+        :final date,
+      ) =>
+        {
           'reason': 'kraken-balance-mismatch',
           'asset': asset,
           'wallet': wallet,
+          'at': _iso(at),
           'date': date,
         },
       InvalidLedgerEvent(:final date, :final type, :final currency) => {
@@ -140,9 +152,12 @@ Json _rejection(IngestRejection rejection) => switch (rejection) {
 Json _row(RowRef row) => {
       'externalId': row.externalId,
       'position': row.position,
+      'at': _iso(row.at),
       'date': row.date,
       'type': row.type,
     };
+
+String? _iso(DateTime? at) => at?.toUtc().toIso8601String();
 
 Json _error(RowError e) => {
       ..._row(e.row),

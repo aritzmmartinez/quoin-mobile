@@ -121,6 +121,8 @@ void main() {
           )
           .last,
     );
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
     await tester.tap(finder);
     await settle(tester);
   }
@@ -250,7 +252,7 @@ void main() {
     await tester.tap(find.text('Sincronizar'));
     await settle(tester);
 
-    expect(find.text('Sincronizado'), findsOneWidget);
+    expect(find.text('Todo al día con Test PC'), findsOneWidget);
     expect(pc.log, contains('POST /v1/sync'));
     expect([for (final i in pc.device.state.instruments) i.id]..sort(), [
       phoneFund,
@@ -377,9 +379,8 @@ void main() {
     await tester.tap(apply);
     await settle(tester);
 
-    expect(find.text('Sincronizado'), findsOneWidget);
-    await tester.tap(find.text('Conflictos resueltos'));
-    await tester.pumpAndSettle();
+    expect(find.text('Todo al día con Test PC'), findsOneWidget);
+    await tapInList(tester, find.text('Conflictos resueltos'));
     expect(find.text('PC Fund · TER → PC'), findsOneWidget);
     expect(find.textContaining(pcFund), findsNothing);
     final settled = await (db.select(
@@ -494,7 +495,7 @@ void main() {
         probe: (host, port, pins, stop) async {
           if (host != answersAt) return null;
           await gate.future;
-          return (sha256: 'ab' * 32, versions: const [1]);
+          return (sha256: 'ab' * 32, versions: const [syncSchemaVersion]);
         },
       ),
     );
@@ -523,6 +524,7 @@ void main() {
     expect(find.text('Buscando en la red…'), findsOneWidget);
 
     gate.complete();
+    await settle(tester);
     await settle(tester);
     expect(find.text('Buscando en la red…'), findsNothing);
     expect(find.text('Tu PC no está en esta red'), findsNothing);

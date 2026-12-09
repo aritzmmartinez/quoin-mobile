@@ -1,4 +1,5 @@
 import 'package:quoin_core/src/domain/ledger.dart';
+import 'package:quoin_core/src/domain/ledger_rewrites.dart';
 import 'package:quoin_core/src/sort.dart';
 import 'package:quoin_core/src/sync/exchange.dart';
 import 'package:quoin_core/src/sync/hlc.dart';
@@ -42,15 +43,20 @@ LocalDevice applyPlan(LocalDevice device, ApplyPlan plan, int nowMs) {
     }
   }
 
-  final inKind = plan.markInKind.toSet();
-  final ledger = [
-    for (final row in state.ledger)
-      if (inKind.contains(row.key) && row.funding == 'CASH')
-        LedgerRecord.fromJson({...row.toJson(), 'funding': 'IN_KIND'})
-      else
-        row,
-    ...plan.ledgerInsert,
-  ];
+  final rewrites = {for (final r in plan.ledgerRewrite) r.key: r.patch};
+  final replaced = {for (final r in plan.ledgerReplace) r.key: r};
+  LedgerRecord moved(LedgerRecord row) {
+    if (replaced[row.key] case final replacement?) return replacement;
+    if (rewrites[row.key] case final patch?) {
+      return LedgerRecord.fromJson({...row.toJson(), ...patch});
+    }
+    return row;
+  }
+
+  final ledger = <String, LedgerRecord>{
+    for (final row in state.ledger) row.key: moved(row),
+    for (final row in plan.ledgerInsert) row.key: row,
+  };
 
   final deleted = plan.targetDelete.toSet();
   final targets = [
@@ -95,6 +101,13 @@ LocalDevice applyPlan(LocalDevice device, ApplyPlan plan, int nowMs) {
         }
       case TombstoneRestamp(:final key):
         tombstones.add(Tombstone(key: key, hlc: fresh()));
+      case LedgerRestamp(:final keys):
+        final mark = fresh();
+        for (final key in keys) {
+          if (ledger[key] case final row?) {
+            ledger[key] = LedgerRecord.fromJson({...row.toJson(), 'hlc': mark});
+          }
+        }
       case ReissueRestamp(:final target):
         final mark = fresh();
         tombstones.add(Tombstone(key: target.id, hlc: mark));
@@ -117,7 +130,7 @@ LocalDevice applyPlan(LocalDevice device, ApplyPlan plan, int nowMs) {
       deviceId: state.deviceId,
       peers: plan.peers,
       ledger: stableSorted(
-        ledger,
+        ledger.values,
         (a, b) {
           final bySource = compareCodeUnits(a.source, b.source);
           return bySource != 0
@@ -158,6 +171,8 @@ class PlanCounts {
   const PlanCounts({
     required this.ledger,
     required this.inKind,
+    required this.corrected,
+    required this.replaced,
     required this.setAside,
     required this.newInstruments,
     required this.changedInstruments,
@@ -173,6 +188,8 @@ class PlanCounts {
 
   final int ledger;
   final int inKind;
+  final int corrected;
+  final int replaced;
   final int setAside;
   final int newInstruments;
   final int changedInstruments;
@@ -188,6 +205,8 @@ class PlanCounts {
   Map<String, Object?> toJson() => {
         'ledger': ledger,
         'inKind': inKind,
+        'corrected': corrected,
+        'replaced': replaced,
         'setAside': setAside,
         'newInstruments': newInstruments,
         'changedInstruments': changedInstruments,
@@ -212,7 +231,14 @@ PlanCounts planCounts(MergePlan plan, SyncState local) {
       apply.identities.where((i) => !known.contains(i.identity)).length;
   return PlanCounts(
     ledger: apply.ledgerInsert.length,
-    inKind: apply.markInKind.length,
+    inKind:
+        apply.ledgerRewrite.where((r) => r.patch.containsKey('funding')).length,
+    corrected: apply.ledgerRewrite
+        .where((r) => !r.patch.containsKey('funding'))
+        .length,
+    replaced: {
+      for (final row in apply.ledgerReplace) operationKeyOf(row.toJson()),
+    }.length,
     setAside: plan.setAside.length,
     newInstruments: apply.instrumentInsert.length,
     changedInstruments: apply.instrumentUpdate.length,

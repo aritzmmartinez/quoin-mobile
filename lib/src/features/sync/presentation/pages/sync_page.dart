@@ -16,8 +16,10 @@ import 'package:quoin/src/features/sync/domain/entities/sync_outcome.dart';
 import 'package:quoin/src/features/sync/domain/usecases/sync_now.dart';
 import 'package:quoin/src/features/sync/presentation/providers/sync_providers.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/conflict_card.dart';
+import 'package:quoin/src/features/sync/presentation/widgets/set_aside_card.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_detail_view.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_failure_text.dart';
+import 'package:quoin/src/ui/atoms/quoin_icon.dart';
 import 'package:quoin/src/ui/atoms/quoin_card.dart';
 import 'package:quoin/src/ui/molecules/empty_state.dart';
 import 'package:quoin/src/ui/templates/quoin_page.dart';
@@ -62,17 +64,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       if (result case Ok(value: final pass)) {
         final waiting = pass.waiting.length;
         if (waiting > _waitingAtMost) _waitingAtMost = waiting;
-        for (final pc in pass.pcs) {
-          final open = switch (pc.result) {
-            Ok(value: SyncConflicts(:final conflicts)) => {
-              for (final c in conflicts) conflictKey(c),
-            },
-            _ => const <String>{},
-          };
-          _choices[pc.pairing.sha256]?.removeWhere(
-            (key, _) => !open.contains(key),
-          );
-        }
+        pruneChoices(_choices, pass);
       }
     });
   }
@@ -139,11 +131,25 @@ class _SyncPageState extends ConsumerState<SyncPage> {
             else if (pc.result case Ok(value: SyncPreview()))
               const SizedBox(height: QuoinSpace.s)
             else
-              QuoinSectionLabel(pc.pairing.pcName),
+              QuoinSectionLabel.heading(pc.pairing.pcName),
             ..._waiting(context, pc),
           ],
         ),
-        [] => QuoinPage.list(title: title, children: _done(context, pass)),
+        [] => QuoinPage.list(
+          title: '',
+          actions: [
+            FilledButton.icon(
+              onPressed: _run,
+              icon: const QuoinIcon(QuoinIcons.sync),
+              label: Text(l10n.syncNow),
+            ),
+            OutlinedButton(
+              onPressed: () => context.push(Routes.pair),
+              child: Text(l10n.syncWithAnother),
+            ),
+          ],
+          children: _done(context, pass),
+        ),
       },
     };
   }
@@ -193,7 +199,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
           header: true,
           child: Text(
             l10n.syncFirstTitle(pc.pairing.pcName),
-            style: type.title,
+            style: type.heading,
           ),
         ),
         const SizedBox(height: QuoinSpace.s),
@@ -221,6 +227,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
           :final conflicts,
           :final setAside,
           :final instrumentNames,
+          :final operations,
         ),
       ) =>
         [
@@ -236,7 +243,10 @@ class _SyncPageState extends ConsumerState<SyncPage> {
               ),
             ),
           ],
-          SetAsideView(rows: setAside),
+          if (operations.isEmpty)
+            SetAsideView(rows: setAside)
+          else
+            ..._setAsideChoices(context, pc, operations),
           const SizedBox(height: QuoinSpace.gutter),
           FilledButton(
             onPressed:
@@ -283,7 +293,15 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       if (prices case Ok(:final value)) ...value.unavailableRates,
     }.toList()..sort();
     return [
-      if (pass.pcs.any((pc) => pc.done)) Text(l10n.syncDone, style: type.title),
+      if (pass.pcs.any((pc) => pc.done))
+        _DoneHeader(
+          title: l10n.syncAllDone(
+            [
+              for (final pc in pass.pcs)
+                if (pc.done) pc.pairing.pcName,
+            ].join(', '),
+          ),
+        ),
       if (status.finishing) _Notice(text: l10n.syncPricesRunning),
       if (prices case Ok(value: PricesOutcome(pending: [_, ...])))
         _Notice(text: l10n.syncPricesPending),
@@ -291,10 +309,34 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       if (rates.isNotEmpty)
         _Notice(text: l10n.syncRatesUnavailable(rates.join(', '))),
       for (final pc in pass.pcs) ...[
-        QuoinSectionLabel(pc.pairing.pcName),
+        QuoinSectionLabel.heading(pc.pairing.pcName),
         ...switch (pc.result) {
-          Ok(value: SyncDone(:final toPhone, :final toPc)) =>
-            syncDetailSections(context, toPhone: toPhone, toPc: toPc),
+          Ok(value: SyncDone(:final toPhone, :final toPc, :final operations)) =>
+            [
+              ...syncDetailSections(
+                context,
+                toPhone: toPhone,
+                toPc: toPc,
+                setAside: operations.isEmpty,
+              ),
+              if (operations.isNotEmpty) ...[
+                ..._setAsideChoices(context, pc, operations),
+                const SizedBox(height: QuoinSpace.gutter),
+                FilledButton(
+                  onPressed:
+                      operations.any(
+                        (o) =>
+                            _choices[pc.pairing.sha256]?.containsKey(
+                              o.resolutionKey,
+                            ) ??
+                            false,
+                      )
+                      ? _run
+                      : null,
+                  child: Text(l10n.syncResolve),
+                ),
+              ],
+            ],
           Err(:final failure) => [
             QuoinCard(
               child: Text(syncFailureDetail(l10n, failure), style: type.row),
@@ -304,6 +346,55 @@ class _SyncPageState extends ConsumerState<SyncPage> {
         },
       ],
     ];
+  }
+
+  List<Widget> _setAsideChoices(
+    BuildContext context,
+    PcSync pc,
+    List<SetAsideOperation> operations,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final type = QuoinType.of(context);
+    final sha = pc.pairing.sha256;
+    return [
+      const SizedBox(height: QuoinSpace.section),
+      Semantics(
+        header: true,
+        child: Text(l10n.syncSetAsideTitle, style: type.rowStrong),
+      ),
+      const SizedBox(height: QuoinSpace.xs),
+      Text(
+        l10n.syncSetAsideChoose,
+        style: type.secondary.copyWith(color: QuoinColors.of(context).muted),
+      ),
+      for (final operation in operations) ...[
+        const SizedBox(height: QuoinSpace.m),
+        SetAsideCard(
+          operation: operation,
+          pcName: pc.pairing.pcName,
+          choice: _choices[sha]?[operation.resolutionKey],
+          onChanged: (choice) => setState(
+            () => (_choices[sha] ??= {})[operation.resolutionKey] = choice,
+          ),
+        ),
+      ],
+    ];
+  }
+}
+
+void pruneChoices(Map<String, Map<String, Resolution>> choices, SyncPass pass) {
+  for (final pc in pass.pcs) {
+    final open = switch (pc.result) {
+      Ok(value: SyncConflicts(:final conflicts, :final operations)) => {
+        for (final c in conflicts) conflictKey(c),
+        for (final o in operations) o.resolutionKey,
+      },
+      Ok(value: SyncDone(:final operations)) => {
+        for (final o in operations) o.resolutionKey,
+      },
+      _ => const <String>{},
+    };
+    choices[pc.pairing.sha256]?.removeWhere((key, _) => !open.contains(key));
   }
 }
 
@@ -317,4 +408,46 @@ class _Notice extends StatelessWidget {
     padding: const EdgeInsets.only(top: QuoinSpace.m),
     child: QuoinCard(child: Text(text, style: QuoinType.of(context).row)),
   );
+}
+
+class _DoneHeader extends StatelessWidget {
+  const _DoneHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = QuoinColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: QuoinSpace.s, bottom: QuoinSpace.s),
+      child: Column(
+        spacing: QuoinSpace.m,
+        children: [
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: CircleBorder(side: BorderSide(color: c.border)),
+            ),
+            child: SizedBox.square(
+              dimension: 72,
+              child: Center(
+                child: QuoinIcon(
+                  QuoinIcons.check,
+                  size: QuoinIconSize.large,
+                  color: c.positive,
+                ),
+              ),
+            ),
+          ),
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: QuoinType.of(context).heading,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

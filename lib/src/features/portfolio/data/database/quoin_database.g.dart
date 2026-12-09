@@ -100,16 +100,6 @@ class Instrument extends Table with TableInfo<Instrument, InstrumentRow> {
     $customConstraints: 'NOT NULL DEFAULT 0',
     defaultValue: const CustomExpression('0'),
   );
-  static const VerificationMeta _thesisMeta = const VerificationMeta('thesis');
-  late final GeneratedColumn<String> thesis = GeneratedColumn<String>(
-    'thesis',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT \'CORE\' CHECK (thesis IN (\'CORE\', \'CONVICTION\', \'TACTICAL\'))',
-    defaultValue: const CustomExpression('\'CORE\''),
-  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -174,6 +164,16 @@ class Instrument extends Table with TableInfo<Instrument, InstrumentRow> {
     requiredDuringInsert: false,
     $customConstraints: '',
   );
+  static const VerificationMeta _thesisMeta = const VerificationMeta('thesis');
+  late final GeneratedColumn<String> thesis = GeneratedColumn<String>(
+    'thesis',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'CHECK (thesis IN (\'CORE\', \'CONVICTION\', \'TACTICAL\'))',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -185,13 +185,13 @@ class Instrument extends Table with TableInfo<Instrument, InstrumentRow> {
     exposureLeafId,
     ter,
     hedgedToBase,
-    thesis,
     createdAt,
     quoteSymbolHlc,
     exposureHlc,
     terHlc,
     hedgedToBaseHlc,
     thesisHlc,
+    thesis,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -274,12 +274,6 @@ class Instrument extends Table with TableInfo<Instrument, InstrumentRow> {
         ),
       );
     }
-    if (data.containsKey('thesis')) {
-      context.handle(
-        _thesisMeta,
-        thesis.isAcceptableOrUnknown(data['thesis']!, _thesisMeta),
-      );
-    }
     if (data.containsKey('createdAt')) {
       context.handle(
         _createdAtMeta,
@@ -327,6 +321,12 @@ class Instrument extends Table with TableInfo<Instrument, InstrumentRow> {
         thesisHlc.isAcceptableOrUnknown(data['thesisHlc']!, _thesisHlcMeta),
       );
     }
+    if (data.containsKey('thesis')) {
+      context.handle(
+        _thesisMeta,
+        thesis.isAcceptableOrUnknown(data['thesis']!, _thesisMeta),
+      );
+    }
     return context;
   }
 
@@ -372,10 +372,6 @@ class Instrument extends Table with TableInfo<Instrument, InstrumentRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}hedgedToBase'],
       )!,
-      thesis: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}thesis'],
-      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}createdAt'],
@@ -400,6 +396,10 @@ class Instrument extends Table with TableInfo<Instrument, InstrumentRow> {
         DriftSqlType.string,
         data['${effectivePrefix}thesisHlc'],
       ),
+      thesis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thesis'],
+      ),
     );
   }
 
@@ -422,7 +422,6 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
   final String? exposureLeafId;
   final String? ter;
   final bool hedgedToBase;
-  final String thesis;
   final DateTime createdAt;
 
   /// The sync mark of each hand-set field (the exposure pair shares one).
@@ -432,6 +431,9 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
   final String? terHlc;
   final String? hedgedToBaseHlc;
   final String? thesisHlc;
+
+  /// Null: nobody has classified the instrument.
+  final String? thesis;
   const InstrumentRow({
     required this.id,
     required this.name,
@@ -442,13 +444,13 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
     this.exposureLeafId,
     this.ter,
     required this.hedgedToBase,
-    required this.thesis,
     required this.createdAt,
     this.quoteSymbolHlc,
     this.exposureHlc,
     this.terHlc,
     this.hedgedToBaseHlc,
     this.thesisHlc,
+    this.thesis,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -472,7 +474,6 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
       map['ter'] = Variable<String>(ter);
     }
     map['hedgedToBase'] = Variable<bool>(hedgedToBase);
-    map['thesis'] = Variable<String>(thesis);
     map['createdAt'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || quoteSymbolHlc != null) {
       map['quoteSymbolHlc'] = Variable<String>(quoteSymbolHlc);
@@ -488,6 +489,9 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
     }
     if (!nullToAbsent || thesisHlc != null) {
       map['thesisHlc'] = Variable<String>(thesisHlc);
+    }
+    if (!nullToAbsent || thesis != null) {
+      map['thesis'] = Variable<String>(thesis);
     }
     return map;
   }
@@ -511,7 +515,6 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
           : Value(exposureLeafId),
       ter: ter == null && nullToAbsent ? const Value.absent() : Value(ter),
       hedgedToBase: Value(hedgedToBase),
-      thesis: Value(thesis),
       createdAt: Value(createdAt),
       quoteSymbolHlc: quoteSymbolHlc == null && nullToAbsent
           ? const Value.absent()
@@ -528,6 +531,9 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
       thesisHlc: thesisHlc == null && nullToAbsent
           ? const Value.absent()
           : Value(thesisHlc),
+      thesis: thesis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thesis),
     );
   }
 
@@ -546,13 +552,13 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
       exposureLeafId: serializer.fromJson<String?>(json['exposureLeafId']),
       ter: serializer.fromJson<String?>(json['ter']),
       hedgedToBase: serializer.fromJson<bool>(json['hedgedToBase']),
-      thesis: serializer.fromJson<String>(json['thesis']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       quoteSymbolHlc: serializer.fromJson<String?>(json['quoteSymbolHlc']),
       exposureHlc: serializer.fromJson<String?>(json['exposureHlc']),
       terHlc: serializer.fromJson<String?>(json['terHlc']),
       hedgedToBaseHlc: serializer.fromJson<String?>(json['hedgedToBaseHlc']),
       thesisHlc: serializer.fromJson<String?>(json['thesisHlc']),
+      thesis: serializer.fromJson<String?>(json['thesis']),
     );
   }
   @override
@@ -568,13 +574,13 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
       'exposureLeafId': serializer.toJson<String?>(exposureLeafId),
       'ter': serializer.toJson<String?>(ter),
       'hedgedToBase': serializer.toJson<bool>(hedgedToBase),
-      'thesis': serializer.toJson<String>(thesis),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'quoteSymbolHlc': serializer.toJson<String?>(quoteSymbolHlc),
       'exposureHlc': serializer.toJson<String?>(exposureHlc),
       'terHlc': serializer.toJson<String?>(terHlc),
       'hedgedToBaseHlc': serializer.toJson<String?>(hedgedToBaseHlc),
       'thesisHlc': serializer.toJson<String?>(thesisHlc),
+      'thesis': serializer.toJson<String?>(thesis),
     };
   }
 
@@ -588,13 +594,13 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
     Value<String?> exposureLeafId = const Value.absent(),
     Value<String?> ter = const Value.absent(),
     bool? hedgedToBase,
-    String? thesis,
     DateTime? createdAt,
     Value<String?> quoteSymbolHlc = const Value.absent(),
     Value<String?> exposureHlc = const Value.absent(),
     Value<String?> terHlc = const Value.absent(),
     Value<String?> hedgedToBaseHlc = const Value.absent(),
     Value<String?> thesisHlc = const Value.absent(),
+    Value<String?> thesis = const Value.absent(),
   }) => InstrumentRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -607,7 +613,6 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
         : this.exposureLeafId,
     ter: ter.present ? ter.value : this.ter,
     hedgedToBase: hedgedToBase ?? this.hedgedToBase,
-    thesis: thesis ?? this.thesis,
     createdAt: createdAt ?? this.createdAt,
     quoteSymbolHlc: quoteSymbolHlc.present
         ? quoteSymbolHlc.value
@@ -618,6 +623,7 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
         ? hedgedToBaseHlc.value
         : this.hedgedToBaseHlc,
     thesisHlc: thesisHlc.present ? thesisHlc.value : this.thesisHlc,
+    thesis: thesis.present ? thesis.value : this.thesis,
   );
   InstrumentRow copyWithCompanion(InstrumentCompanion data) {
     return InstrumentRow(
@@ -640,7 +646,6 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
       hedgedToBase: data.hedgedToBase.present
           ? data.hedgedToBase.value
           : this.hedgedToBase,
-      thesis: data.thesis.present ? data.thesis.value : this.thesis,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       quoteSymbolHlc: data.quoteSymbolHlc.present
           ? data.quoteSymbolHlc.value
@@ -653,6 +658,7 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
           ? data.hedgedToBaseHlc.value
           : this.hedgedToBaseHlc,
       thesisHlc: data.thesisHlc.present ? data.thesisHlc.value : this.thesisHlc,
+      thesis: data.thesis.present ? data.thesis.value : this.thesis,
     );
   }
 
@@ -668,13 +674,13 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
           ..write('exposureLeafId: $exposureLeafId, ')
           ..write('ter: $ter, ')
           ..write('hedgedToBase: $hedgedToBase, ')
-          ..write('thesis: $thesis, ')
           ..write('createdAt: $createdAt, ')
           ..write('quoteSymbolHlc: $quoteSymbolHlc, ')
           ..write('exposureHlc: $exposureHlc, ')
           ..write('terHlc: $terHlc, ')
           ..write('hedgedToBaseHlc: $hedgedToBaseHlc, ')
-          ..write('thesisHlc: $thesisHlc')
+          ..write('thesisHlc: $thesisHlc, ')
+          ..write('thesis: $thesis')
           ..write(')'))
         .toString();
   }
@@ -690,13 +696,13 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
     exposureLeafId,
     ter,
     hedgedToBase,
-    thesis,
     createdAt,
     quoteSymbolHlc,
     exposureHlc,
     terHlc,
     hedgedToBaseHlc,
     thesisHlc,
+    thesis,
   );
   @override
   bool operator ==(Object other) =>
@@ -711,13 +717,13 @@ class InstrumentRow extends DataClass implements Insertable<InstrumentRow> {
           other.exposureLeafId == this.exposureLeafId &&
           other.ter == this.ter &&
           other.hedgedToBase == this.hedgedToBase &&
-          other.thesis == this.thesis &&
           other.createdAt == this.createdAt &&
           other.quoteSymbolHlc == this.quoteSymbolHlc &&
           other.exposureHlc == this.exposureHlc &&
           other.terHlc == this.terHlc &&
           other.hedgedToBaseHlc == this.hedgedToBaseHlc &&
-          other.thesisHlc == this.thesisHlc);
+          other.thesisHlc == this.thesisHlc &&
+          other.thesis == this.thesis);
 }
 
 class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
@@ -730,13 +736,13 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
   final Value<String?> exposureLeafId;
   final Value<String?> ter;
   final Value<bool> hedgedToBase;
-  final Value<String> thesis;
   final Value<DateTime> createdAt;
   final Value<String?> quoteSymbolHlc;
   final Value<String?> exposureHlc;
   final Value<String?> terHlc;
   final Value<String?> hedgedToBaseHlc;
   final Value<String?> thesisHlc;
+  final Value<String?> thesis;
   final Value<int> rowid;
   const InstrumentCompanion({
     this.id = const Value.absent(),
@@ -748,13 +754,13 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
     this.exposureLeafId = const Value.absent(),
     this.ter = const Value.absent(),
     this.hedgedToBase = const Value.absent(),
-    this.thesis = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.quoteSymbolHlc = const Value.absent(),
     this.exposureHlc = const Value.absent(),
     this.terHlc = const Value.absent(),
     this.hedgedToBaseHlc = const Value.absent(),
     this.thesisHlc = const Value.absent(),
+    this.thesis = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   InstrumentCompanion.insert({
@@ -767,13 +773,13 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
     this.exposureLeafId = const Value.absent(),
     this.ter = const Value.absent(),
     this.hedgedToBase = const Value.absent(),
-    this.thesis = const Value.absent(),
     required DateTime createdAt,
     this.quoteSymbolHlc = const Value.absent(),
     this.exposureHlc = const Value.absent(),
     this.terHlc = const Value.absent(),
     this.hedgedToBaseHlc = const Value.absent(),
     this.thesisHlc = const Value.absent(),
+    this.thesis = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -789,13 +795,13 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
     Expression<String>? exposureLeafId,
     Expression<String>? ter,
     Expression<bool>? hedgedToBase,
-    Expression<String>? thesis,
     Expression<DateTime>? createdAt,
     Expression<String>? quoteSymbolHlc,
     Expression<String>? exposureHlc,
     Expression<String>? terHlc,
     Expression<String>? hedgedToBaseHlc,
     Expression<String>? thesisHlc,
+    Expression<String>? thesis,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -808,13 +814,13 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
       if (exposureLeafId != null) 'exposureLeafId': exposureLeafId,
       if (ter != null) 'ter': ter,
       if (hedgedToBase != null) 'hedgedToBase': hedgedToBase,
-      if (thesis != null) 'thesis': thesis,
       if (createdAt != null) 'createdAt': createdAt,
       if (quoteSymbolHlc != null) 'quoteSymbolHlc': quoteSymbolHlc,
       if (exposureHlc != null) 'exposureHlc': exposureHlc,
       if (terHlc != null) 'terHlc': terHlc,
       if (hedgedToBaseHlc != null) 'hedgedToBaseHlc': hedgedToBaseHlc,
       if (thesisHlc != null) 'thesisHlc': thesisHlc,
+      if (thesis != null) 'thesis': thesis,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -829,13 +835,13 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
     Value<String?>? exposureLeafId,
     Value<String?>? ter,
     Value<bool>? hedgedToBase,
-    Value<String>? thesis,
     Value<DateTime>? createdAt,
     Value<String?>? quoteSymbolHlc,
     Value<String?>? exposureHlc,
     Value<String?>? terHlc,
     Value<String?>? hedgedToBaseHlc,
     Value<String?>? thesisHlc,
+    Value<String?>? thesis,
     Value<int>? rowid,
   }) {
     return InstrumentCompanion(
@@ -848,13 +854,13 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
       exposureLeafId: exposureLeafId ?? this.exposureLeafId,
       ter: ter ?? this.ter,
       hedgedToBase: hedgedToBase ?? this.hedgedToBase,
-      thesis: thesis ?? this.thesis,
       createdAt: createdAt ?? this.createdAt,
       quoteSymbolHlc: quoteSymbolHlc ?? this.quoteSymbolHlc,
       exposureHlc: exposureHlc ?? this.exposureHlc,
       terHlc: terHlc ?? this.terHlc,
       hedgedToBaseHlc: hedgedToBaseHlc ?? this.hedgedToBaseHlc,
       thesisHlc: thesisHlc ?? this.thesisHlc,
+      thesis: thesis ?? this.thesis,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -889,9 +895,6 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
     if (hedgedToBase.present) {
       map['hedgedToBase'] = Variable<bool>(hedgedToBase.value);
     }
-    if (thesis.present) {
-      map['thesis'] = Variable<String>(thesis.value);
-    }
     if (createdAt.present) {
       map['createdAt'] = Variable<DateTime>(createdAt.value);
     }
@@ -909,6 +912,9 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
     }
     if (thesisHlc.present) {
       map['thesisHlc'] = Variable<String>(thesisHlc.value);
+    }
+    if (thesis.present) {
+      map['thesis'] = Variable<String>(thesis.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -928,13 +934,13 @@ class InstrumentCompanion extends UpdateCompanion<InstrumentRow> {
           ..write('exposureLeafId: $exposureLeafId, ')
           ..write('ter: $ter, ')
           ..write('hedgedToBase: $hedgedToBase, ')
-          ..write('thesis: $thesis, ')
           ..write('createdAt: $createdAt, ')
           ..write('quoteSymbolHlc: $quoteSymbolHlc, ')
           ..write('exposureHlc: $exposureHlc, ')
           ..write('terHlc: $terHlc, ')
           ..write('hedgedToBaseHlc: $hedgedToBaseHlc, ')
           ..write('thesisHlc: $thesisHlc, ')
+          ..write('thesis: $thesis, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1208,6 +1214,15 @@ class LedgerEntry extends Table with TableInfo<LedgerEntry, LedgerEntryRow> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1235,6 +1250,7 @@ class LedgerEntry extends Table with TableInfo<LedgerEntry, LedgerEntryRow> {
     externalId,
     note,
     createdAt,
+    hlc,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1425,6 +1441,12 @@ class LedgerEntry extends Table with TableInfo<LedgerEntry, LedgerEntryRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    }
     return context;
   }
 
@@ -1534,6 +1556,10 @@ class LedgerEntry extends Table with TableInfo<LedgerEntry, LedgerEntryRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}createdAt'],
       )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      ),
     );
   }
 
@@ -1576,6 +1602,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
   final String? externalId;
   final String? note;
   final DateTime createdAt;
+  final String? hlc;
   const LedgerEntryRow({
     required this.id,
     required this.ts,
@@ -1602,6 +1629,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
     this.externalId,
     this.note,
     required this.createdAt,
+    this.hlc,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1657,6 +1685,9 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
       map['note'] = Variable<String>(note);
     }
     map['createdAt'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || hlc != null) {
+      map['hlc'] = Variable<String>(hlc);
+    }
     return map;
   }
 
@@ -1711,6 +1742,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
           : Value(externalId),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       createdAt: Value(createdAt),
+      hlc: hlc == null && nullToAbsent ? const Value.absent() : Value(hlc),
     );
   }
 
@@ -1745,6 +1777,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
       externalId: serializer.fromJson<String?>(json['externalId']),
       note: serializer.fromJson<String?>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      hlc: serializer.fromJson<String?>(json['hlc']),
     );
   }
   @override
@@ -1776,6 +1809,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
       'externalId': serializer.toJson<String?>(externalId),
       'note': serializer.toJson<String?>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'hlc': serializer.toJson<String?>(hlc),
     };
   }
 
@@ -1805,6 +1839,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
     Value<String?> externalId = const Value.absent(),
     Value<String?> note = const Value.absent(),
     DateTime? createdAt,
+    Value<String?> hlc = const Value.absent(),
   }) => LedgerEntryRow(
     id: id ?? this.id,
     ts: ts ?? this.ts,
@@ -1837,6 +1872,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
     externalId: externalId.present ? externalId.value : this.externalId,
     note: note.present ? note.value : this.note,
     createdAt: createdAt ?? this.createdAt,
+    hlc: hlc.present ? hlc.value : this.hlc,
   );
   LedgerEntryRow copyWithCompanion(LedgerEntryCompanion data) {
     return LedgerEntryRow(
@@ -1881,6 +1917,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
           : this.externalId,
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
     );
   }
 
@@ -1911,7 +1948,8 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
           ..write('source: $source, ')
           ..write('externalId: $externalId, ')
           ..write('note: $note, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('hlc: $hlc')
           ..write(')'))
         .toString();
   }
@@ -1943,6 +1981,7 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
     externalId,
     note,
     createdAt,
+    hlc,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1972,7 +2011,8 @@ class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
           other.source == this.source &&
           other.externalId == this.externalId &&
           other.note == this.note &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.hlc == this.hlc);
 }
 
 class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
@@ -2001,6 +2041,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
   final Value<String?> externalId;
   final Value<String?> note;
   final Value<DateTime> createdAt;
+  final Value<String?> hlc;
   final Value<int> rowid;
   const LedgerEntryCompanion({
     this.id = const Value.absent(),
@@ -2028,6 +2069,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     this.externalId = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.hlc = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LedgerEntryCompanion.insert({
@@ -2056,6 +2098,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     this.externalId = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime createdAt,
+    this.hlc = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        ts = Value(ts),
@@ -2089,6 +2132,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     Expression<String>? externalId,
     Expression<String>? note,
     Expression<DateTime>? createdAt,
+    Expression<String>? hlc,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2117,6 +2161,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
       if (externalId != null) 'externalId': externalId,
       if (note != null) 'note': note,
       if (createdAt != null) 'createdAt': createdAt,
+      if (hlc != null) 'hlc': hlc,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2147,6 +2192,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     Value<String?>? externalId,
     Value<String?>? note,
     Value<DateTime>? createdAt,
+    Value<String?>? hlc,
     Value<int>? rowid,
   }) {
     return LedgerEntryCompanion(
@@ -2175,6 +2221,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
       externalId: externalId ?? this.externalId,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
+      hlc: hlc ?? this.hlc,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2257,6 +2304,9 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
     if (createdAt.present) {
       map['createdAt'] = Variable<DateTime>(createdAt.value);
     }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2291,6 +2341,7 @@ class LedgerEntryCompanion extends UpdateCompanion<LedgerEntryRow> {
           ..write('externalId: $externalId, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
+          ..write('hlc: $hlc, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

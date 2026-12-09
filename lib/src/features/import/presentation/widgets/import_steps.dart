@@ -11,11 +11,11 @@ import 'package:quoin/src/core/theme/quoin_type.dart';
 import 'package:quoin/src/features/import/domain/entities/import_batch.dart';
 import 'package:quoin/src/features/import/presentation/widgets/broker_guides.dart';
 import 'package:quoin/src/ui/molecules/icon_tile.dart';
-import 'package:quoin/src/ui/atoms/quoin_card.dart';
 import 'package:quoin/src/ui/atoms/quoin_icon.dart';
+import 'package:quoin/src/ui/atoms/quoin_link_pill.dart';
+import 'package:quoin/src/ui/atoms/quoin_section_label.dart';
 import 'package:quoin/src/ui/molecules/count_list.dart';
 import 'package:quoin/src/ui/molecules/fold_section.dart';
-import 'package:quoin/src/ui/molecules/group_header.dart';
 
 class ImportProgress extends StatelessWidget {
   const ImportProgress({super.key, required this.step, required this.total});
@@ -31,35 +31,21 @@ class ImportProgress extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Row(
-        spacing: QuoinSpace.m,
+        spacing: QuoinSpace.tight,
         children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(QuoinSpace.xxs),
-              child: SizedBox(
+          for (var i = 1; i <= total; i++)
+            Expanded(
+              child: AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
                 height: QuoinSpace.xs,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: ColoredBox(color: c.border)),
-                    AnimatedFractionallySizedBox(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 200),
-                      widthFactor: step / total,
-                      heightFactor: 1,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: ColoredBox(color: c.accent),
-                    ),
-                  ],
+                decoration: ShapeDecoration(
+                  color: i <= step ? c.accent : c.border,
+                  shape: const StadiumBorder(),
                 ),
               ),
             ),
-          ),
-          Text(
-            label,
-            style: QuoinType.of(context).secondary.tabular
-                .copyWith(color: c.muted),
-          ),
         ],
       ),
     );
@@ -91,43 +77,65 @@ class ImportSelectStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _StepTitle(l10n.importSelectTitle),
+        _Lead(l10n.importSelectHint),
         const SizedBox(height: QuoinSpace.section),
         if (picked == null)
           Semantics(
             container: true,
             button: true,
-            child: QuoinCard(
-              onTap: onPick,
-              padding: const EdgeInsets.symmetric(
-                horizontal: QuoinSpace.gutter,
-                vertical: QuoinSpace.block,
-              ),
-              child: Column(
-                spacing: QuoinSpace.row,
-                children: [
-                  QuoinIcon(
-                    QuoinIcons.upload,
-                    size: QuoinIconSize.large,
-                    color: c.accent,
+            child: CustomPaint(
+              painter: _DashedOutline(color: c.border),
+              child: Material(
+                type: MaterialType.transparency,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(QuoinRadius.sheet),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onPick,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: QuoinSpace.gutter,
+                      vertical: 36,
+                    ),
+                    child: Column(
+                      spacing: QuoinSpace.m,
+                      children: [
+                        DecoratedBox(
+                          decoration: ShapeDecoration(
+                            color: c.iconTile,
+                            shape: const CircleBorder(),
+                          ),
+                          child: SizedBox.square(
+                            dimension: 56,
+                            child: Center(
+                              child: QuoinIcon(
+                                QuoinIcons.upload,
+                                color: c.body,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          l10n.importSelectAction,
+                          textAlign: TextAlign.center,
+                          style: type.rowStrong,
+                        ),
+                        Text(
+                          l10n.importSelectBrokers,
+                          textAlign: TextAlign.center,
+                          style: type.secondary.copyWith(color: c.muted),
+                        ),
+                      ],
+                    ),
                   ),
-                  Text(
-                    l10n.importSelectAction,
-                    textAlign: TextAlign.center,
-                    style: type.row,
-                  ),
-                  Text(
-                    l10n.importSelectHint,
-                    textAlign: TextAlign.center,
-                    style: type.secondary.copyWith(color: c.muted),
-                  ),
-                ],
+                ),
               ),
             ),
           )
         else
           ChosenFile(file: picked, onChange: onClear),
-        const SizedBox(height: QuoinSpace.s),
-        GroupHeader(label: l10n.importHowTitle),
+        QuoinSectionLabel.heading(l10n.importHowTitle),
         for (final guide in brokerGuides) BrokerGuideRow(guide: guide),
       ],
     );
@@ -154,37 +162,48 @@ class ChosenFile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: QuoinSpace.row,
       children: [
-        QuoinCard(
-          child: Row(
-            spacing: QuoinSpace.m,
-            children: [
-              IconTile(icon: guide?.icon ?? QuoinIcons.csvFile),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: QuoinSpace.xxs,
-                  children: [
-                    Text(
-                      file.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.row,
-                    ),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          if (guide != null)
-                            TextSpan(text: '${guide.name(l10n)} · '),
-                          TextSpan(text: size, style: type.secondary.mono),
-                        ],
+        DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: StadiumBorder(side: BorderSide(color: c.border)),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              QuoinSpace.m,
+              QuoinSpace.row,
+              QuoinSpace.row,
+              QuoinSpace.row,
+            ),
+            child: Row(
+              spacing: QuoinSpace.m,
+              children: [
+                QuoinIcon(guide?.icon ?? QuoinIcons.csvFile, color: c.body),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: QuoinSpace.xxs,
+                    children: [
+                      Text(
+                        file.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: type.row,
                       ),
-                      style: type.secondary.copyWith(color: c.muted),
-                    ),
-                  ],
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            if (guide != null)
+                              TextSpan(text: '${guide.name(l10n)} · '),
+                            TextSpan(text: size, style: type.secondary.mono),
+                          ],
+                        ),
+                        style: type.secondary.copyWith(color: c.muted),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              TextButton(onPressed: onChange, child: Text(l10n.importChange)),
-            ],
+                QuoinLinkPill(label: l10n.importChange, onTap: onChange),
+              ],
+            ),
           ),
         ),
         Semantics(
@@ -219,6 +238,7 @@ class ChosenFile extends StatelessWidget {
 }
 
 String kilobytes(int bytes, BuildContext context) => QuoinFormat.of(context)
+    .plain
     .quantity(Dec.parse('$bytes').dividedBy(Dec.parse('1024')), maxDecimals: 1);
 
 /// Step 2 while the file is read or the batch written.
@@ -266,15 +286,18 @@ class ImportReviewStep extends StatelessWidget {
       null => text,
     };
     final counts = preview.counts;
-    // Card payments are a count of their own, never a warning.
     final cards = batch.discarded[DiscardReason.cardSpending] ?? 0;
     final unsupported = batch.discarded[DiscardReason.unsupported] ?? 0;
     String typeOf(String type) => rowTypeLabel(l10n, preview.broker, type);
+    String? when(RowRef row) => switch (row.at) {
+      final at? => format.date(at, preview.zone),
+      null => row.date,
+    };
     List<String> sameOperation(List<(String?, String?)> rows) => [
       for (final (day, kind) in rows)
         [
           l10n.importSameOperation(kind == null ? '' : typeOf(kind)),
-          if (day != null) date(day),
+          ?day,
         ].join(' · '),
     ];
     List<Widget> detailRows(
@@ -295,7 +318,7 @@ class ImportReviewStep extends StatelessWidget {
               l10n.importUnpriced(ids.join(', ')),
           ],
           others: sameOperation([
-            for (final other in detail.rows) (other.date, other.type),
+            for (final other in detail.rows) (date(other.date), other.type),
           ]),
         ),
     ];
@@ -359,7 +382,7 @@ class ImportReviewStep extends StatelessWidget {
                 TextSpan(text: l10n.importNewHeadline(counts.imported)),
               ],
             ),
-            style: type.title,
+            style: type.subhead,
           ),
         ),
         if (preview.toWrite == 0)
@@ -381,6 +404,12 @@ class ImportReviewStep extends StatelessWidget {
                 l10n.importCompleted,
                 '${counts.completed}',
                 note: l10n.importCompletedHelp,
+              ),
+            if (counts.corrected > 0)
+              CountEntry(
+                l10n.importCorrected,
+                '${counts.corrected}',
+                note: l10n.importCorrectedHelp,
               ),
             CountEntry(
               l10n.importExisting,
@@ -425,12 +454,18 @@ class ImportReviewStep extends StatelessWidget {
                     [
                       if (row.type case final code?) typeOf(code),
                       rowErrorLabel(l10n, reason.code),
-                      if (row.date case final text?) date(text),
+                      ?when(row),
                     ].join(' · '),
                   ],
-                  others: sameOperation([
-                    for (final other in rows) (other.row.date, other.row.type),
-                  ]),
+                  others: reason == RowErrorReason.duplicateId
+                      ? [
+                          for (final other in rows)
+                            [l10n.importSameId, ?when(other.row)].join(' · '),
+                        ]
+                      : sameOperation([
+                          for (final other in rows)
+                            (when(other.row), other.row.type),
+                        ]),
                 ),
             ],
           ),
@@ -526,7 +561,6 @@ class _Lead extends StatelessWidget {
   );
 }
 
-/// A kind of row the import leaves out or flags: its rows, then why.
 class _IssueGroup extends StatelessWidget {
   const _IssueGroup({
     required this.rows,
@@ -540,8 +574,6 @@ class _IssueGroup extends StatelessWidget {
   final int? count;
   final List<Widget> rows;
   final String? help;
-
-  /// Marks a group with no rows to carry the warning.
   final bool alert;
 
   @override
@@ -618,7 +650,7 @@ class ImportDoneStep extends StatelessWidget {
           Text(
             l10n.importDoneTitle,
             textAlign: TextAlign.center,
-            style: type.title,
+            style: type.heading,
           ),
           Text(
             l10n.importDoneBody(written),
@@ -631,8 +663,6 @@ class ImportDoneStep extends StatelessWidget {
   }
 }
 
-/// The modal for an import that stopped: what went wrong, and that nothing
-/// was written. Resolves to true when the user wants to try again.
 Future<bool> showImportFailure(BuildContext context, Failure failure) async {
   final l10n = AppLocalizations.of(context);
   final c = QuoinColors.of(context);
@@ -697,15 +727,25 @@ String failureText(BuildContext context, Failure failure) {
         rowErrorLabel(l10n, reason),
       ),
     KrakenLegacyExportFailure() => l10n.importKrakenLegacy,
-    KrakenBalanceMismatchFailure(:final asset, :final wallet, :final date) =>
-      l10n.importKrakenBalanceMismatch(asset, wallet, date),
+    KrakenBalanceMismatchFailure(
+      :final asset,
+      :final wallet,
+      :final at,
+      :final date,
+      :final zone,
+    ) =>
+      l10n.importKrakenBalanceMismatch(
+        asset,
+        wallet,
+        at == null ? date ?? '' : QuoinFormat.of(context).date(at, zone),
+      ),
     InvalidLedgerEventFailure(:final day, :final type, :final currency) =>
       l10n.importInvalidEvent(
         type,
         QuoinFormat.of(context).day(CalendarDate.parse(day)),
         currency,
       ),
-    SyncFailure() => l10n.importStorageFailed,
+    SyncFailure() || DeviceAuthFailure() => l10n.importStorageFailed,
   };
 }
 
@@ -747,7 +787,6 @@ String rowTypeLabel(AppLocalizations l10n, Broker broker, String type) =>
       },
     };
 
-/// An unsupported row's type in words, never the broker's code.
 String unsupportedTypeLabel(
   AppLocalizations l10n,
   Broker broker,
@@ -764,12 +803,12 @@ String unsupportedTypeLabel(
   _ => l10n.unsupportedOther,
 };
 
-/// A row error's label by its code; file errors on a row share them.
 String rowErrorLabel(AppLocalizations l10n, String code) => switch (code) {
   'invalid-date' => l10n.rowErrorInvalidDate,
   'invalid-number' => l10n.rowErrorInvalidNumber,
   'missing-instrument' => l10n.rowErrorMissingInstrument,
   'wrong-field-count' => l10n.rowErrorWrongFieldCount,
+  'duplicate-id' => l10n.rowErrorDuplicateId,
   _ => l10n.rowErrorUnexpected,
 };
 
@@ -823,7 +862,7 @@ class _StepTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(text, style: QuoinType.of(context).title),
+    child: Text(text, style: QuoinType.of(context).heading),
   );
 }
 
@@ -840,8 +879,6 @@ class _IssueRow extends StatelessWidget {
   final List<String> lines;
   final bool alert;
   final String? amount;
-
-  /// The other rows of the same operation, nested under its main row.
   final List<String> others;
 
   @override
@@ -902,6 +939,7 @@ class _IssueRow extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         amount,
+                        semanticsLabel: spoken(context, amount),
                         maxLines: 1,
                         style: type.row.mono.copyWith(color: c.text),
                       ),
@@ -914,4 +952,34 @@ class _IssueRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The drop area's dashed edge, as the design draws it.
+class _DashedOutline extends CustomPainter {
+  const _DashedOutline({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.75),
+          const Radius.circular(QuoinRadius.sheet),
+        ),
+      );
+    for (final metric in outline.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 10) {
+        canvas.drawPath(metric.extractPath(d, d + 5), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedOutline old) => old.color != color;
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
+import 'package:quoin/src/core/l10n/quoin_format.dart';
 
 class StatTile extends StatelessWidget {
   const StatTile({
@@ -26,7 +27,7 @@ class StatTile extends StatelessWidget {
       container: true,
       button: true,
       onTap: onTap,
-      label: '$label, $value',
+      label: spoken(context, '$label, $value'),
       excludeSemantics: true,
       child: Material(
         color: c.surface,

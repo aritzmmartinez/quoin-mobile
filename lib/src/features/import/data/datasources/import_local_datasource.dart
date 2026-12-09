@@ -44,70 +44,78 @@ class ImportLocalDataSource {
     return {for (final row in rows) row.read(e.externalId)!};
   });
 
-  /// The (source, externalId) keys of [events] already stored.
-  Future<Set<(String, String)>> existing(List<LedgerEvent> events) =>
-      _guard(() => _existing(events));
+  /// The rows of [events] already stored, with the fields the rewrite
+  /// registry reads.
+  Future<StoredRows> stored(List<LedgerEvent> events) =>
+      _guard(() => _stored(events));
 
-  /// Writes [batch] in one transaction and returns the keys that were stored
-  /// before it: instruments upserted without their manual fields, events not
-  /// yet stored inserted, and stored cash-funded rows the batch says are in
-  /// kind marked so (never the other way).
-  Future<Set<(String, String)>> write(MappedBatch batch, DateTime now) =>
-      _guard(
-        () => _db.transaction(() async {
-          final at = now.toUtc();
-          for (final instrument in batch.instruments) {
-            await _db
-                .into(_db.instrument)
-                .insert(
-                  instrument.toInsert(at),
-                  onConflict: DoUpdate((_) => instrument.toUpdate()),
-                );
-          }
+  /// Writes [batch] in one transaction and returns the rows stored before it:
+  /// instruments upserted without their manual fields, events not yet stored
+  /// inserted, and stored rows moved along the rewrite registry (never back).
+  Future<StoredRows> write(MappedBatch batch, DateTime now) => _guard(
+    () => _db.transaction(() async {
+      final at = now.toUtc();
+      for (final instrument in batch.instruments) {
+        await _db
+            .into(_db.instrument)
+            .insert(
+              instrument.toInsert(at),
+              onConflict: DoUpdate((_) => instrument.toUpdate()),
+            );
+      }
 
-          final existing = await _existing(batch.events);
-          final fresh = [
-            for (final event in batch.events)
-              if (!_isStored(event, existing)) event.toInsert(at),
-          ];
-          await _db.batch((b) => b.insertAll(_db.ledgerEntry, fresh));
+      final stored = await _stored(batch.events);
+      final fresh = [
+        for (final event in batch.events)
+          if (_storedOf(event, stored) == null) event.toInsert(at),
+      ];
+      await _db.batch((b) => b.insertAll(_db.ledgerEntry, fresh));
 
-          for (final event in batch.events) {
-            final id = event.externalId;
-            if (!isInKind(event) || id == null || id.isEmpty) continue;
-            await (_db.update(_db.ledgerEntry)..where(
-                  (e) =>
-                      e.funding.equals(Funding.cash.code) &
-                      e.source.equals(event.source) &
-                      e.externalId.equals(id),
-                ))
-                .write(
-                  LedgerEntryCompanion(funding: Value(Funding.inKind.code)),
-                );
-          }
-          return existing;
-        }),
-      );
+      for (final event in batch.events) {
+        final fields = _storedOf(event, stored);
+        if (fields == null) continue;
+        final patch = importPatch(event, fields);
+        if (patch.isEmpty) continue;
+        await (_db.update(_db.ledgerEntry)..where(
+              (e) =>
+                  e.source.equals(event.source) &
+                  e.externalId.equals(event.externalId!),
+            ))
+            .write(
+              LedgerEntryCompanion(
+                funding: Value.absentIfNull(patch['funding']),
+                taxWithheld: Value.absentIfNull(patch['taxWithheld']),
+              ),
+            );
+      }
+      return stored;
+    }),
+  );
 
-  Future<Set<(String, String)>> _existing(List<LedgerEvent> events) async {
+  Future<StoredRows> _stored(List<LedgerEvent> events) async {
     final sources = {
       for (final event in events)
         if ((event.externalId ?? '').isNotEmpty) event.source,
     };
     if (sources.isEmpty) return {};
-    final source = _db.ledgerEntry.source;
-    final externalId = _db.ledgerEntry.externalId;
+    final e = _db.ledgerEntry;
     final rows =
-        await (_db.selectOnly(_db.ledgerEntry)
-              ..addColumns([source, externalId])
-              ..where(externalId.isNotNull() & source.isIn(sources)))
+        await (_db.selectOnly(e)
+              ..addColumns([e.source, e.externalId, e.funding, e.taxWithheld])
+              ..where(e.externalId.isNotNull() & e.source.isIn(sources)))
             .get();
-    return {for (final row in rows) (row.read(source)!, row.read(externalId)!)};
+    return {
+      for (final row in rows)
+        (row.read(e.source)!, row.read(e.externalId)!): {
+          'funding': row.read(e.funding)!,
+          'taxWithheld': row.read(e.taxWithheld)!,
+        },
+    };
   }
 
-  bool _isStored(LedgerEvent event, Set<(String, String)> existing) {
+  Map<String, String>? _storedOf(LedgerEvent event, StoredRows stored) {
     final id = event.externalId;
-    return id != null && id.isNotEmpty && existing.contains((event.source, id));
+    return id == null || id.isEmpty ? null : stored[(event.source, id)];
   }
 
   Future<T> _guard<T>(Future<T> Function() body) async {

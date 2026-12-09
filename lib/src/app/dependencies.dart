@@ -14,13 +14,19 @@ import 'package:quoin/src/features/import/domain/usecases/ensure_rates.dart';
 import 'package:quoin/src/features/import/presentation/providers/import_providers.dart';
 import 'package:quoin/src/features/portfolio/data/database/prices_database.dart';
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
+import 'package:quoin/src/features/portfolio/data/datasources/kraken_local_datasource.dart';
+import 'package:quoin/src/features/portfolio/data/datasources/kraken_remote_datasource.dart';
 import 'package:quoin/src/features/portfolio/data/datasources/portfolio_local_datasource.dart';
+import 'package:quoin/src/features/portfolio/data/repositories/kraken_repository_impl.dart';
 import 'package:quoin/src/features/portfolio/data/repositories/portfolio_repository_impl.dart';
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
+import 'package:quoin/src/features/settings/data/datasources/device_auth_datasource.dart';
 import 'package:quoin/src/features/settings/data/datasources/residence_local_datasource.dart';
 import 'package:quoin/src/features/settings/data/datasources/settings_local_datasource.dart';
+import 'package:quoin/src/features/settings/data/repositories/device_auth_repository_impl.dart';
 import 'package:quoin/src/features/settings/data/repositories/residence_repository_impl.dart';
 import 'package:quoin/src/features/settings/data/repositories/settings_repository_impl.dart';
+import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 import 'package:quoin/src/features/sync/data/datasources/device_identity_datasource.dart';
 import 'package:quoin/src/features/sync/data/datasources/pairing_local_datasource.dart';
@@ -42,6 +48,9 @@ List<Override> dependencies(
   settingsRepositoryProvider.overrideWith(
     (ref) => SettingsRepositoryImpl(ref.watch(settingsLocalDataSourceProvider)),
   ),
+  deviceAuthRepositoryProvider.overrideWith(
+    (ref) => DeviceAuthRepositoryImpl(ref.watch(deviceAuthDataSourceProvider)),
+  ),
   quoinDatabaseProvider.overrideWithValue(database),
   residenceRepositoryProvider.overrideWith(
     (ref) =>
@@ -52,6 +61,12 @@ List<Override> dependencies(
   portfolioRepositoryProvider.overrideWith(
     (ref) =>
         PortfolioRepositoryImpl(ref.watch(portfolioLocalDataSourceProvider)),
+  ),
+  krakenRepositoryProvider.overrideWith(
+    (ref) => KrakenRepositoryImpl(
+      ref.watch(krakenRemoteDataSourceProvider),
+      ref.watch(krakenLocalDataSourceProvider),
+    ),
   ),
   importRepositoryProvider.overrideWith(
     (ref) => ImportRepositoryImpl(

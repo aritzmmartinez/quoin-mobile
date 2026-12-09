@@ -131,7 +131,8 @@ void main() {
         ),
         isA<KrakenBalanceMismatchFailure>()
             .having((f) => f.asset, 'asset', 'EUR')
-            .having((f) => f.date, 'date', '2026-03-03 10:00:00 UTC'),
+            .having((f) => f.at, 'at', DateTime.utc(2026, 3, 3, 10))
+            .having((f) => f.date, 'date', null),
       );
       expect(
         await failureOf(

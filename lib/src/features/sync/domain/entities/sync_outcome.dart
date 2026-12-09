@@ -21,11 +21,13 @@ final class SyncConflicts extends SyncOutcome {
     required this.conflicts,
     required this.setAside,
     this.instrumentNames = const {},
+    this.operations = const [],
   });
 
   final List<Conflict> conflicts;
   final Cut<SetAsideRow> setAside;
   final Map<String, String> instrumentNames;
+  final List<SetAsideOperation> operations;
 }
 
 final class SyncSameIdentity extends SyncOutcome {
@@ -36,14 +38,20 @@ final class SyncSameIdentity extends SyncOutcome {
 }
 
 final class SyncDone extends SyncOutcome {
-  const SyncDone({required this.toPhone, required this.toPc});
+  const SyncDone({
+    required this.toPhone,
+    required this.toPc,
+    this.operations = const [],
+  });
 
   final SyncDetail toPhone;
   final SyncDetail toPc;
+  final List<SetAsideOperation> operations;
 
   SyncDone plus(SyncDone later) => SyncDone(
     toPhone: toPhone.plus(later.toPhone),
     toPc: toPc.plus(later.toPc),
+    operations: later.operations,
   );
 }
 
@@ -107,17 +115,27 @@ final class SyncPass {
     return tried.isNotEmpty &&
         tried.every(
           (pc) => switch (pc.result) {
-            Err(
-              failure: PcUnreachableFailure() ||
-                  PcNotFoundOnNetworkFailure() ||
-                  NoLocalNetworkFailure() ||
-                  LocalNetworkDeniedFailure(),
-            ) =>
-              true,
+            Err(:final failure) => _absent(failure),
             _ => false,
           },
         );
   }
+
+  bool get anySynced => pcs.any((pc) => pc.done);
+
+  List<PcSync> get refused => [
+    for (final pc in pcs)
+      if (!pc.pairing.shared)
+        if (pc.result case Err(:final failure) when !_absent(failure)) pc,
+  ];
+
+  static bool _absent(Failure failure) => switch (failure) {
+    PcUnreachableFailure() ||
+    PcNotFoundOnNetworkFailure() ||
+    NoLocalNetworkFailure() ||
+    LocalNetworkDeniedFailure() => true,
+    _ => false,
+  };
 }
 
 final class SyncFollowUp {
