@@ -110,7 +110,7 @@ flows: `docs/ARCHITECTURE.md`.
 
 ## Testing on the phone
 
-- Against Quoin from `pnpm dev` with a temporary database, never the real Docker or `data/quoin.sqlite`.
+- Against Quoin from `pnpm dev` with a temporary database, or a release-candidate container named `quoin-rc*` with a volume of its own; never the real Docker, its volume or `data/quoin.sqlite`.
 - One server only, bound to `127.0.0.1` with its own ports (web and sync), never `localhost` or the defaults another `pnpm dev` may hold. Before scanning a QR, check which process listens on those ports and that the real database's mtime has not moved.
 - Never install the real app (`dev.aritzmmartinez.quoin`) or run `flutter install` against the phone (A34); only Quoin dev. The real app is installed by Aritz, signed with the upload key (`docs/release.md`, Signing).
 - Before every tap or screenshot, check Quoin dev (`dev.aritzmmartinez.quoin.dev`) has the focus (`dumpsys window`, `mCurrentFocus`); if not, stop and say so.

@@ -115,6 +115,12 @@ From then on every update is `adb install -r`.
 - **GitHub releases:** an APK published there is signed with this key itself;
   nothing replaces it if it is lost. It cannot update an install from Play,
   or the other way round, since Play's copy carries Google's signature.
+- **From adb to Play:** an install made with `adb install` and the upload key
+  carries another signature than Play's copy, so Play cannot update it. To
+  move to Play: sync with every PC, uninstall, install from Play, pair with
+  each PC again and revoke the old device on each of them. The device
+  preferences do not come back: hidden amounts, the lock and the Kraken switch
+  are set again.
 - **F-Droid** signs with its own key unless the build is reproducible and it
   publishes ours; either way, installs from different sources cannot update
   each other.
