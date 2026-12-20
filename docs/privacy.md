@@ -19,7 +19,8 @@ user put there; the third only once the user turns it on.
 - **Why:** a row in another currency is booked and valued at the ECB's rate
   of its day.
 - **When:** after an import or a sync brings a currency whose rates are not
-  stored yet, or are out of date.
+  stored yet, or are out of date, and when the user loads the sample
+  portfolio, whose invented position in dollars needs them.
 
 The ECB sees the phone's IP address, as any website does. Its own terms
 apply to what it logs.

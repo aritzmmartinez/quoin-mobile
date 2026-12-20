@@ -430,7 +430,7 @@ void main() {
     });
 
     test('the invented sample never syncs', () async {
-      await PortfolioLocalDataSource(db, prices).replaceWithSample(testNow);
+      await PortfolioLocalDataSource(db, prices).loadSample(testNow);
       await pair();
       expect(err(await syncOne(confirm: true)), isA<SampleDataFailure>());
       expect(pc.log, isNot(contains('POST /v1/sync')));

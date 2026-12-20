@@ -17,4 +17,8 @@ class PortfolioLedger {
   final List<LedgerEvent> events;
   final Map<String, PriceSnapshot> latestPrices;
   final List<FxRate> rates;
+
+  bool get holdsSample =>
+      instruments.any((i) => i.id.contains(sampleMarker)) ||
+      events.any((e) => e.externalId?.contains(sampleMarker) ?? false);
 }

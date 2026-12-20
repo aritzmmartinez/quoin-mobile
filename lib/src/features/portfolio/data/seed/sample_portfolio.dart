@@ -1,22 +1,27 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:quoin_core/quoin_core.dart' hide Instrument, PriceSnapshot;
 
 import 'package:quoin/src/features/portfolio/data/database/prices_database.dart';
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
 
-/// An invented portfolio for debug builds, dated around [now] so its prices
+/// The invented portfolio the app offers to try, dated around [now] so its prices
 /// are always recent. Every name and figure is made up; it exists to exercise
 /// the screens: categories, a position in dollars, a crypto swap, a closed
 /// position, one with no price and one with no category; for Realizado, a
 /// loss a year earlier that carries forward, a loss repurchased within two
 /// months and rewards received in kind; every instrument icon, a crypto ETP
 /// among them. It stores no exchange rates (only the ECB's are ever stored),
-/// so its dollar position is shown without a value until an import fetches
-/// the series.
+/// so its dollar position is shown without a value until the series is
+/// fetched, right after it loads.
 class SamplePortfolio {
-  SamplePortfolio(DateTime now) : _now = now.toUtc();
+  SamplePortfolio(DateTime now)
+    : _now = now.toUtc(),
+      _today = calendarDateOf(now, _zone);
 
   final DateTime _now;
+  final CalendarDate _today;
   var _seq = 0;
 
   late final instruments = [
@@ -59,8 +64,8 @@ class SamplePortfolio {
     _trade('SELL', _health, 30, '10', '910', fees: '1'),
     _trade('BUY', _industrial, 500, '20', '600', fees: '1'),
     _trade('SELL', _industrial, 400, '20', '480', fees: '1'),
-    _trade('SELL', _emerging, 100, '8', '280', fees: '1'),
-    _trade('BUY', _emerging, 70, '5', '190', fees: '1'),
+    _trade('SELL', _emerging, _lossSale, '8', '280', fees: '1'),
+    _trade('BUY', _emerging, _rebuy, '5', '190', fees: '1'),
     ..._reward(_coin, 40, '0.0057', '25'),
     _trade('BUY', _cryptoEtp, 210, '30', '660', fees: '1'),
   ];
@@ -75,6 +80,17 @@ class SamplePortfolio {
     _price(_property, '23.70'),
     _price(_cryptoEtp, '24.80'),
   ];
+
+  // Fiscal opens on the current year, so the repurchased loss falls in it
+  // whatever day the sample loads: early in the year the buy goes before the
+  // sale, still inside its two months.
+  int get _lossSale => min(100, _dayOfYear);
+  int get _rebuy => _lossSale >= 30 ? _lossSale - 30 : _lossSale + 30;
+  int get _dayOfYear => DateTime.utc(
+    _today.year,
+    _today.month,
+    _today.day,
+  ).difference(DateTime.utc(_today.year)).inDays;
 
   static const _zone = 'Europe/Madrid';
   static const _fund = 'IE00QSAMPLE1';
@@ -114,7 +130,14 @@ class SamplePortfolio {
     String funding = 'CASH',
   }) {
     final id = '$sampleMarker-${++_seq}';
-    final ts = DateTime.utc(_now.year, _now.month, _now.day - daysAgo, 9);
+    final day = DateTime.utc(
+      _today.year,
+      _today.month,
+      _today.day - daysAgo,
+      9,
+    );
+    // A sale dated today may not be in the future.
+    final ts = day.isAfter(_now) ? _now : day;
     final price = Dec.parse(grossAmount).dividedBy(Dec.parse(quantity));
     return LedgerEntryCompanion.insert(
       id: id,
@@ -185,7 +208,7 @@ class SamplePortfolio {
     instrumentId: instrumentId,
     price: price,
     currency: currency,
-    asOf: DateTime.utc(_now.year, _now.month, _now.day - 1, 16, 30),
+    asOf: DateTime.utc(_today.year, _today.month, _today.day - 1, 16, 30),
     source: const Value('SAMPLE'),
     createdAt: _now,
   );

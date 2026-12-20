@@ -29,7 +29,10 @@ void main() {
   });
 
   test('the page leaves out what only development needs', () {
-    expect(runtimePackages, containsAll(['go_router', 'drift', 'quoin_core']));
+    expect(
+      runtimePackages,
+      containsAll(['go_router', 'drift', 'quoin_core', 'cupertino_icons']),
+    );
     expect(devPackages, containsAll(['build_runner', 'drift_dev']));
     expect(devPackages.intersection(runtimePackages), isEmpty);
 

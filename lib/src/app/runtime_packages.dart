@@ -12,6 +12,7 @@ const runtimePackages = <String>{
   'convert',
   'cross_file',
   'crypto',
+  'cupertino_icons',
   'cupertino_ui',
   'drift',
   'drift_flutter',

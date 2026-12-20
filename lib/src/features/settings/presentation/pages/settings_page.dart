@@ -14,6 +14,7 @@ import 'package:quoin/src/ui/atoms/quoin_mark.dart';
 import 'package:quoin/src/ui/molecules/quoin_segmented.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
+import 'package:quoin/src/features/portfolio/presentation/widgets/sample_actions.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 import 'package:quoin/src/features/settings/presentation/widgets/kraken_prices_sheet.dart';
 import 'package:quoin/src/features/settings/presentation/widgets/privacy_section.dart';
@@ -158,11 +159,10 @@ class SettingsPage extends ConsumerWidget {
               SettingsRow(
                 icon: QuoinIcons.sampleData,
                 label: 'Cargar cartera de ejemplo',
-                onTap: () => _debugWrite(
-                  context,
-                  ref,
-                  ref.read(loadSamplePortfolioProvider)(DateTime.now()),
-                ),
+                onTap: () async {
+                  await ref.read(clearPortfolioProvider)();
+                  if (context.mounted) await loadSample(context, ref);
+                },
               ),
               SettingsRow(
                 icon: QuoinIcons.upload,
