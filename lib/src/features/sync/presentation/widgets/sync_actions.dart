@@ -7,6 +7,7 @@ import 'package:quoin/src/core/error/failures.dart';
 import 'package:quoin/src/core/error/result.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
+import 'package:quoin/src/features/portfolio/presentation/widgets/sample_actions.dart';
 import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 import 'package:quoin/src/features/sync/domain/entities/pairing.dart';
@@ -31,6 +32,24 @@ Future<void> refreshFromPc(
     ref.invalidate(ledgerProvider);
     return;
   }
+  // Before any request: an unreachable PC would hide why nothing syncs.
+  if (await holdsSample(ref)) {
+    if (!context.mounted) return;
+    final l10n = AppLocalizations.of(context);
+    return showQuoinToast(
+      context,
+      tone: QuoinToastTone.neutral,
+      title: l10n.sampleNotice,
+      body: l10n.syncFailSample,
+      action: (
+        label: l10n.sampleClear,
+        onPressed: () {
+          if (context.mounted) clearSample(context, ref);
+        },
+      ),
+    );
+  }
+  if (!context.mounted) return;
   final result = await ref
       .read(syncControllerProvider.notifier)
       .sync(search: search);
@@ -145,7 +164,8 @@ PassNotice? passNotice(SyncPass pass) {
 Future<void> syncOnOpen(WidgetRef ref) async {
   await ref.read(lockProvider.notifier).opened;
   final pairings = await _pairings(ref);
-  if (pairings.pcs.any((pc) => pc.confirmed && !pc.shared)) {
+  if (pairings.pcs.any((pc) => pc.confirmed && !pc.shared) &&
+      !await holdsSample(ref)) {
     await ref.read(syncControllerProvider.notifier).sync(onlyConfirmed: true);
   }
   await _krakenAfterPc(ref);

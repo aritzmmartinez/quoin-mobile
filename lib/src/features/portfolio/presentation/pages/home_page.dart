@@ -16,6 +16,7 @@ import 'package:quoin/src/features/portfolio/domain/entities/portfolio_overview.
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
 import 'package:quoin/src/features/portfolio/presentation/widgets/portfolio_chart_section.dart';
 import 'package:quoin/src/features/portfolio/presentation/widgets/portfolio_view.dart';
+import 'package:quoin/src/features/portfolio/presentation/widgets/sample_actions.dart';
 import 'package:quoin/src/features/portfolio/presentation/widgets/valuation_sheet.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_actions.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_stamp.dart';
@@ -49,6 +50,8 @@ class HomePage extends ConsumerWidget {
         secondaryLabel: l10n.syncPair,
         secondaryIcon: QuoinIcons.pair,
         onSecondary: () => context.push(Routes.pair),
+        tertiaryLabel: l10n.sampleTry,
+        onTertiary: () => loadSample(context, ref),
       ),
       builder: (overview) => QuoinPage.list(
         title: l10n.tabHome,
@@ -59,19 +62,29 @@ class HomePage extends ConsumerWidget {
           onPressed: () => context.push(Routes.sync),
         ),
         onRefresh: () => refreshPrices(context, ref),
-        children: _content(
-          context,
-          overview,
-          switch (ref.watch(portfolioChartProvider).value) {
-            Ok(:final value) => value,
-            _ => null,
-          },
-          ref.watch(nowProvider)(),
-          switch (ref.watch(realizedReportProvider).value) {
-            Ok(:final value) => value,
-            _ => null,
-          },
-        ),
+        children: [
+          if (ref.watch(holdsSampleProvider)) ...[
+            NoticeRow(
+              text: l10n.sampleNotice,
+              action: l10n.sampleClear,
+              onTap: () => clearSample(context, ref),
+            ),
+            const SizedBox(height: QuoinSpace.gutter),
+          ],
+          ..._content(
+            context,
+            overview,
+            switch (ref.watch(portfolioChartProvider).value) {
+              Ok(:final value) => value,
+              _ => null,
+            },
+            ref.watch(nowProvider)(),
+            switch (ref.watch(realizedReportProvider).value) {
+              Ok(:final value) => value,
+              _ => null,
+            },
+          ),
+        ],
       ),
     );
   }

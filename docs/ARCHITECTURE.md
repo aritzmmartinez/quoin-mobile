@@ -267,8 +267,11 @@ territory this version does not know and that the app must be updated.
 **Guards.**
 
 - *Sample data.* Every sync reads the state through one gate that refuses a
-  state holding the invented debug data (`QSAMPLE`), whole: filtering it would
-  leave references to what was filtered.
+  state holding invented data (`QSAMPLE`), whole: filtering it would leave
+  references to what was filtered. Before that gate the app does not even ask:
+  the sync on opening is skipped in silence, and a pull or «Sync now» says why
+  and offers to delete the sample. `clearSample` removes every marked row
+  without tombstones, so nothing of it can reach a PC later.
 - *Device id.* A copied database keeps its device id, and two phones would sign
   as one; a database restored behind the marks it already handed out would
   issue them again. `install_id` (left out of every Android backup) holds the

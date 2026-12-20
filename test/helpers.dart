@@ -105,7 +105,7 @@ Future<({QuoinDatabase database, PricesDatabase prices})> sampleStores() async {
   await PortfolioLocalDataSource(
     stores.database,
     stores.prices,
-  ).replaceWithSample(testNow);
+  ).loadSample(testNow);
   return stores;
 }
 

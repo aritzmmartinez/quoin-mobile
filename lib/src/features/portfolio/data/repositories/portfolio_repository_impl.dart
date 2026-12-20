@@ -73,7 +73,10 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
 
   @override
   Future<Result<void>> loadSample(DateTime now) =>
-      _write(() => _source.replaceWithSample(now));
+      _write(() => _source.loadSample(now));
+
+  @override
+  Future<Result<void>> clearSample() => _write(_source.clearSample);
 
   @override
   Future<Result<void>> setExposure(

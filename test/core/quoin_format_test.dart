@@ -37,6 +37,13 @@ void main() {
     );
   });
 
+  test("a bracket's rate keeps its half point and drops an idle zero", () {
+    expect(es.rate(Dec.parse('0.19')), intl('19~%'));
+    expect(es.rate(Dec.parse('0.255')), intl('25,5~%'));
+    expect(en.rate(Dec.parse('0.19')), '19%');
+    expect(en.rate(Dec.parse('0.255')), '25.5%');
+  });
+
   test('price', () {
     final cases = {
       '769.05': ('769,05~€', '€769.05'),
