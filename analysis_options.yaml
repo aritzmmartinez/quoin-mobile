@@ -14,6 +14,11 @@ analyzer:
     strict-casts: true
     strict-inference: true
     strict-raw-types: true
+  # Temporary: Flutter 3.50 deprecates flutter/material and its localizations
+  # in favour of material_ui and cupertino_ui. Removed in the branch that
+  # migrates to them, not before and not elsewhere.
+  errors:
+    deprecated_member_use: ignore
   exclude:
     - build/**
     - android/**

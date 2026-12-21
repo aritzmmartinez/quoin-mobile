@@ -101,9 +101,11 @@ flows: `docs/ARCHITECTURE.md`.
 - Regenerate splash: `dart run flutter_native_splash:create` (config in `flutter_native_splash.yaml`).
 - Regenerate drift code after changing `schema.drift` or a database class: `dart run build_runner build`.
 - Strict analysis (`strict-casts`, `strict-inference`, `strict-raw-types`) in the app and in `quoin_core`.
+- `deprecated_member_use: ignore` in the app's `analysis_options.yaml` is temporary (Flutter 3.50 moves Material and Cupertino to `material_ui` and `cupertino_ui`); it is removed in the branch that migrates to them, not before and not elsewhere.
 - Use the dart-flutter plugin (MCP server and skills); if a skill contradicts this file or the prompt, this file and the prompt win, and say so.
 - Before handing back: `dart analyze` and `dart test` in `packages/quoin_core`; `flutter analyze` and `flutter test` at the root.
-- CI also runs `flutter build apk --debug`, on Flutter 3.47.8.
+- CI also runs `flutter build apk --debug`, on Flutter 3.50.3.
+- `targetSdk` is pinned on purpose (37 needs `ACCESS_LOCAL_NETWORK`, or sync times out); raise it only in a branch that adds that permission and tries sync on a real phone. `compileSdk` and `minSdk` follow Flutter.
 - No tool or assistant marks in code, comments or docs.
 - Comments only say why (a decision, or a trap someone would break without knowing), short; never what the code already says.
 - An upstream qrscan release is brought in by hand: diff it against the version in `packages/qrscan/FORK.md`, carry the look over, and try it on a phone (reads a QR, 16 KB pages, torch, permission denied) before it lands.
