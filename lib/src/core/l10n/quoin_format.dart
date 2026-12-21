@@ -152,6 +152,13 @@ class QuoinFormat {
     return _es ? '$sign$number$_nbsp%' : '$sign$number%';
   }
 
+  /// A tax bracket's rate: one decimal at most, none when it is whole.
+  String rate(Dec fraction) {
+    final value = fraction * Dec.fromInt(100);
+    final whole = value.roundTo(1).compareTo(value.roundTo(0)) == 0;
+    return percent(fraction, decimals: whole ? 0 : 1);
+  }
+
   /// Hidden too: a quantity times its public price is the amount.
   String quantity(Dec value, {int minDecimals = 0, int maxDecimals = 10}) {
     if (hidden) return hiddenMark;

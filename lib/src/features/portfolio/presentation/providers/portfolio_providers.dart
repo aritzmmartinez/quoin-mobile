@@ -13,6 +13,7 @@ import 'package:quoin/src/features/portfolio/domain/entities/portfolio_overview.
 import 'package:quoin/src/features/portfolio/domain/repositories/kraken_repository.dart';
 import 'package:quoin/src/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/clear_portfolio.dart';
+import 'package:quoin/src/features/portfolio/domain/usecases/clear_sample_portfolio.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/get_portfolio_overview.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/instrument_chart_of.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/instrument_detail_of.dart';
@@ -54,7 +55,13 @@ final loadPriceHistoriesProvider = Provider(
 );
 final backgroundProvider = Provider<Background>((ref) => Isolate.run);
 final loadSamplePortfolioProvider = Provider(
-  (ref) => LoadSamplePortfolio(ref.watch(portfolioRepositoryProvider)),
+  (ref) => LoadSamplePortfolio(
+    ref.watch(portfolioRepositoryProvider),
+    ref.watch(ensureRatesFromProvider),
+  ),
+);
+final clearSamplePortfolioProvider = Provider(
+  (ref) => ClearSamplePortfolio(ref.watch(portfolioRepositoryProvider)),
 );
 final clearPortfolioProvider = Provider(
   (ref) => ClearPortfolio(ref.watch(portfolioRepositoryProvider)),
@@ -68,6 +75,13 @@ final nowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 final ledgerProvider = FutureProvider<Result<PortfolioLedger>>(
   (ref) => ref.watch(loadLedgerProvider)(),
+);
+
+final holdsSampleProvider = Provider<bool>(
+  (ref) => switch (ref.watch(ledgerProvider).value) {
+    Ok(:final value) => value.holdsSample,
+    _ => false,
+  },
 );
 
 Future<Result<T>> fromLedger<T>(

@@ -13,8 +13,9 @@ abstract interface class PortfolioRepository {
     List<String> instrumentIds,
   );
 
-  /// Debug builds only.
   Future<Result<void>> loadSample(DateTime now);
+
+  Future<Result<void>> clearSample();
 
   Future<Result<void>> setExposure(
     String id,

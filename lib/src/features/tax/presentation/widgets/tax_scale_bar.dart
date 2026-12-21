@@ -39,14 +39,14 @@ class TaxScaleBar extends StatelessWidget {
       label: [
         for (final s in brackets)
           '${format.plain.money(Money.parse(s.from), decimals: 0)} '
-              '${format.percent(Dec.parse(s.rate), decimals: 0)}',
+              '${format.rate(Dec.parse(s.rate))}',
       ].join(', '),
       excludeSemantics: true,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: QuoinSpace.xs,
         children: [
-          for (final s in spans)
+          for (final (i, s) in spans.indexed)
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,10 +66,17 @@ class TaxScaleBar extends StatelessWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      format.percent(s.rate, decimals: 0),
-                      maxLines: 1,
-                      style: type.small.mono.copyWith(color: c.muted),
+                    // As wide as the widest label, so all shrink alike.
+                    child: IndexedStack(
+                      index: i,
+                      children: [
+                        for (final label in spans)
+                          Text(
+                            format.rate(label.rate),
+                            maxLines: 1,
+                            style: type.small.mono.copyWith(color: c.muted),
+                          ),
+                      ],
                     ),
                   ),
                 ],

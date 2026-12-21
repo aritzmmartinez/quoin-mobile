@@ -15,6 +15,7 @@ import 'package:quoin/src/features/portfolio/domain/entities/portfolio_overview.
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
 import 'package:quoin/src/features/portfolio/presentation/widgets/category_sheet.dart';
 import 'package:quoin/src/features/portfolio/presentation/widgets/portfolio_view.dart';
+import 'package:quoin/src/features/portfolio/presentation/widgets/sample_actions.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 import 'package:quoin/src/features/settings/presentation/widgets/kraken_prices_sheet.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_actions.dart';
@@ -56,6 +57,8 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
         secondaryLabel: l10n.syncPair,
         secondaryIcon: QuoinIcons.pair,
         onSecondary: () => context.push(Routes.pair),
+        tertiaryLabel: l10n.sampleTry,
+        onTertiary: () => loadSample(context, ref),
       ),
       builder: (overview) => QuoinPage.list(
         title: l10n.tabPortfolio,

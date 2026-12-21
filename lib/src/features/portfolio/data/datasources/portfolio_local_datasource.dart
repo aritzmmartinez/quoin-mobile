@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:quoin_core/quoin_core.dart' show ecbSource;
+import 'package:quoin_core/quoin_core.dart' show ecbSource, sampleMarker;
 
 import 'package:quoin/src/core/error/exceptions.dart';
 import 'package:quoin/src/features/portfolio/data/database/prices_database.dart';
@@ -69,21 +69,87 @@ class PortfolioLocalDataSource {
   Future<List<PriceSnapshotRow>> priceHistories(List<String> instrumentIds) =>
       _guard(() => _prices.seriesOfAll(instrumentIds).get());
 
-  Future<void> replaceWithSample(DateTime now) => _guard(() async {
+  /// Refuses a ledger that holds anything: a sync may have filled it after
+  /// the empty screen was drawn.
+  Future<void> loadSample(DateTime now) => _guard(() async {
     final sample = SamplePortfolio(now);
     await _db.transaction(() async {
-      await _deleteAll();
+      final held = await (_db.select(_db.ledgerEntry)..limit(1)).get();
+      if (held.isNotEmpty) {
+        throw const StorageException('The ledger is not empty');
+      }
       await _db.batch((batch) {
         batch
           ..insertAll(_db.instrument, sample.instruments)
           ..insertAll(_db.ledgerEntry, sample.entries);
       });
     });
+    await _prices.batch(
+      (batch) => batch.insertAll(
+        _prices.priceSnapshot,
+        sample.prices,
+        mode: InsertMode.insertOrReplace,
+      ),
+    );
+  });
+
+  /// Deletes every trace of the sample and nothing else. It leaves no
+  /// tombstones, as nothing of it ever synced, and keeps the device's clock:
+  /// a mark already issued must never be issued again.
+  Future<void> clearSample() => _guard(() async {
+    await _db.transaction(() async {
+      final planned = await (_db.select(
+        _db.portfolioTargetLine,
+      )..where((l) => l.instrumentId.contains(sampleMarker))).get();
+      await (_db.delete(_db.ledgerEntry)..where(
+            (e) =>
+                e.externalId.contains(sampleMarker) |
+                e.instrumentId.contains(sampleMarker),
+          ))
+          .go();
+      await (_db.delete(
+        _db.etfHolding,
+      )..where((h) => h.instrumentId.contains(sampleMarker))).go();
+      await (_db.delete(
+        _db.etfHoldingBlock,
+      )..where((b) => b.instrumentId.contains(sampleMarker))).go();
+      await (_db.delete(
+        _db.portfolioTargetLine,
+      )..where((l) => l.instrumentId.contains(sampleMarker))).go();
+      for (final id in {for (final line in planned) line.targetId}) {
+        final left = await (_db.select(
+          _db.portfolioTargetLine,
+        )..where((l) => l.targetId.equals(id))).get();
+        if (left.isNotEmpty) continue;
+        await (_db.delete(
+          _db.portfolioTarget,
+        )..where((t) => t.id.equals(id))).go();
+      }
+      await (_db.delete(_db.securityIdentity)..where(
+            (i) =>
+                i.identity.contains(sampleMarker) |
+                i.canonicalId.contains(sampleMarker),
+          ))
+          .go();
+      await (_db.delete(
+        _db.syncTombstone,
+      )..where((t) => t.key.contains(sampleMarker))).go();
+      await (_db.delete(
+        _db.instrument,
+      )..where((i) => i.id.contains(sampleMarker))).go();
+      final real = await (_db.select(_db.ledgerEntry)..limit(1)).get();
+      if (real.isEmpty) await _db.delete(_db.fxRate).go();
+    });
     await _prices.transaction(() async {
-      await _deletePrices();
-      await _prices.batch(
-        (batch) => batch.insertAll(_prices.priceSnapshot, sample.prices),
-      );
+      await (_prices.delete(
+        _prices.priceSnapshot,
+      )..where((p) => p.instrumentId.contains(sampleMarker))).go();
+      await (_prices.delete(
+        _prices.priceSeries,
+      )..where((p) => p.instrumentId.contains(sampleMarker))).go();
+      await (_prices.delete(
+        _prices.krakenSeries,
+      )..where((p) => p.instrumentId.contains(sampleMarker))).go();
     });
   });
 

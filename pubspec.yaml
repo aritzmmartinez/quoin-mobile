@@ -2,7 +2,7 @@ name: quoin
 description: "Quoin para Android e iOS: cartera, importación y cálculos en el dispositivo."
 publish_to: 'none'
 
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.7
@@ -32,6 +32,7 @@ dependencies:
   local_auth_android: ^2.3.0
   qrscan:
     path: packages/qrscan
+  cupertino_icons: ^2.0.0
 
 dev_dependencies:
   flutter_test:

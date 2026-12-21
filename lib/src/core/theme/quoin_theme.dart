@@ -129,8 +129,6 @@ ThemeData _build(QuoinColors c, Brightness brightness) {
           top: Radius.circular(QuoinRadius.sheet),
         ),
       ),
-      showDragHandle: true,
-      dragHandleColor: c.border,
     ),
     listTileTheme: ListTileThemeData(
       titleTextStyle: t.row.copyWith(color: c.text),

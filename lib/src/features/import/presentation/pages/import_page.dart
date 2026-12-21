@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
+import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/features/import/presentation/providers/import_providers.dart';
 import 'package:quoin/src/features/import/presentation/widgets/import_steps.dart';
+import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
+import 'package:quoin/src/features/portfolio/presentation/widgets/sample_actions.dart';
 import 'package:quoin/src/ui/atoms/quoin_circle_button.dart';
+import 'package:quoin/src/ui/molecules/empty_state.dart';
 import 'package:quoin/src/ui/templates/quoin_page.dart';
 
 class ImportPage extends ConsumerStatefulWidget {
@@ -49,7 +53,20 @@ class _ImportPageState extends ConsumerState<ImportPage> {
       ImportStage.done => 3,
     };
 
+    // The debug batch is itself sample data.
+    final blocked =
+        state.stage == ImportStage.select &&
+        !widget.sample &&
+        ref.watch(holdsSampleProvider);
+
     final body = switch (state.stage) {
+      _ when blocked => EmptyState(
+        icon: QuoinIcons.portfolio,
+        title: l10n.importSampleTitle,
+        body: l10n.importSampleBody,
+        actionLabel: l10n.sampleClearFull,
+        onAction: () => clearSample(context, ref),
+      ),
       ImportStage.select => ImportSelectStep(
         file: state.file,
         onPick: flow.pick,
@@ -65,6 +82,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
 
     final actions = <Widget>[
       ...switch (state.stage) {
+        _ when blocked => const <Widget>[],
         ImportStage.select => [
           FilledButton(
             onPressed: state.file?.broker == null ? null : flow.process,

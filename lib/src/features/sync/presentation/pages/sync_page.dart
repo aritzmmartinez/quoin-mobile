@@ -11,6 +11,7 @@ import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
+import 'package:quoin/src/features/portfolio/presentation/widgets/sample_actions.dart';
 import 'package:quoin/src/features/sync/domain/entities/effect_outcome.dart';
 import 'package:quoin/src/features/sync/domain/entities/sync_outcome.dart';
 import 'package:quoin/src/features/sync/domain/usecases/sync_now.dart';
@@ -47,6 +48,11 @@ class _SyncPageState extends ConsumerState<SyncPage> {
 
   Future<void> _run() async {
     setState(() => _result = null);
+    if (await holdsSample(ref)) {
+      if (mounted) setState(() => _result = const Err(SampleDataFailure()));
+      return;
+    }
+    if (!mounted) return;
     final result = await ref
         .read(syncControllerProvider.notifier)
         .sync(
@@ -67,6 +73,10 @@ class _SyncPageState extends ConsumerState<SyncPage> {
         pruneChoices(_choices, pass);
       }
     });
+  }
+
+  Future<void> _clearSample() async {
+    if (await clearSample(context, ref) && mounted) await _run();
   }
 
   Future<void> _answer(
@@ -177,12 +187,14 @@ class _SyncPageState extends ConsumerState<SyncPage> {
           PcUnreachableFailure() ||
           PcNotFoundOnNetworkFailure() => l10n.syncRescan,
           NotPairedFailure() => l10n.syncPair,
+          SampleDataFailure() => l10n.sampleClearFull,
           _ => l10n.syncNow,
         },
         onAction: switch (failure) {
           PcUnreachableFailure() ||
           PcNotFoundOnNetworkFailure() ||
           NotPairedFailure() => () => context.pushReplacement(Routes.pair),
+          SampleDataFailure() => _clearSample,
           _ => _run,
         },
       ),

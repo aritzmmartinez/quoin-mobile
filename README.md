@@ -17,7 +17,7 @@ to come.
 
 ## Development
 
-Flutter 3.47.8.
+Flutter 3.50.3.
 
 ```sh
 flutter pub get

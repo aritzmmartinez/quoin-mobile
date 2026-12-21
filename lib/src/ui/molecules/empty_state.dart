@@ -17,6 +17,8 @@ class EmptyState extends StatelessWidget {
     this.secondaryLabel,
     this.secondaryIcon,
     this.onSecondary,
+    this.tertiaryLabel,
+    this.onTertiary,
     this.negative = false,
   }) : assert((actionLabel == null) == (onAction == null));
 
@@ -28,6 +30,8 @@ class EmptyState extends StatelessWidget {
   final String? secondaryLabel;
   final QuoinIconData? secondaryIcon;
   final VoidCallback? onSecondary;
+  final String? tertiaryLabel;
+  final VoidCallback? onTertiary;
   final bool negative;
 
   @override
@@ -99,6 +103,8 @@ class EmptyState extends StatelessWidget {
                       },
                       label: Text(label),
                     ),
+                  if (tertiaryLabel case final label?)
+                    TextButton(onPressed: onTertiary, child: Text(label)),
                 ],
               ),
             ),

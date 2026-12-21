@@ -19,10 +19,11 @@ Future<T?> showQuoinSheet<T>(
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: false,
     builder: (sheet) {
       final c = QuoinColors.of(sheet);
       final type = QuoinType.of(sheet);
-      return Semantics(
+      final content = Semantics(
         scopesRoute: true,
         namesRoute: true,
         explicitChildNodes: true,
@@ -72,7 +73,47 @@ Future<T?> showQuoinSheet<T>(
           ),
         ),
       );
+      // Laid out as Material's handle, which answers TalkBack but not a tap.
+      return Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          _Handle(color: c.border),
+          Padding(
+            padding: const EdgeInsets.only(top: kMinInteractiveDimension),
+            child: content,
+          ),
+        ],
+      );
     },
+  );
+}
+
+class _Handle extends StatelessWidget {
+  const _Handle({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    button: true,
+    container: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.maybePop(context),
+      child: SizedBox.square(
+        dimension: kMinInteractiveDimension,
+        child: Center(
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: const StadiumBorder(),
+              color: color,
+            ),
+            child: const SizedBox(width: 32, height: 4),
+          ),
+        ),
+      ),
+    ),
   );
 }
 
