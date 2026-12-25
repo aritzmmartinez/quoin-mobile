@@ -74,7 +74,11 @@ class QuoinSegmented<T> extends StatelessWidget {
               children: [
                 for (final (i, (value, label)) in segments.indexed)
                   Expanded(
+                    // Each option is a node of its own, not left to sibling
+                    // conflicts to split. An ancestor that merges still
+                    // swallows them all, so never put this inside one.
                     child: Semantics(
+                      container: true,
                       button: true,
                       selected: i == index,
                       inMutuallyExclusiveGroup: true,

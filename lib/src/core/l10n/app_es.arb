@@ -1833,5 +1833,24 @@
         "type": "int"
       }
     }
-  }
+  },
+  "startupLoadingTitle": "Abriendo tus datos…",
+  "@startupLoadingTitle": {
+    "description": "Pantalla de arranque cuando la base de datos tarda más de unos segundos."
+  },
+  "startupLoadingBody": "Puede tardar un poco tras una actualización. Deja la app abierta.",
+  "startupFailedTitle": "Quoin no ha podido arrancar",
+  "@startupFailedTitle": {
+    "description": "Pantalla de error si el arranque falla antes de mostrar la app."
+  },
+  "startupFailedBody": "Tus datos siguen en el teléfono. Vuelve a intentarlo; si falla otra vez, copia los detalles técnicos para pedir ayuda.",
+  "startupRetry": "Reintentar",
+  "startupCopyDetails": "Copiar detalles",
+  "startupDetailsCopied": "Detalles copiados",
+  "startupDetailsCopiedBody": "No incluyen ningún dato de tu cartera.",
+  "startupRestartTitle": "Cierra Quoin y vuelve a abrirla",
+  "@startupRestartTitle": {
+    "description": "Si la base de datos no se cierra para reintentar."
+  },
+  "startupRestartBody": "La base de datos sigue ocupada y no se puede reintentar desde aquí. Tus datos siguen en el teléfono."
 }

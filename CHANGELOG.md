@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-25
+
+### Changed
+
+- On Android 12L and earlier the bottom bar is drawn without the glass effect, to rule it out of a black screen reported after the splash on an Android 12 phone. The glass also gives way to the plain bar on any phone where it fails to load.
+
+### Fixed
+
+- A failure while starting shows an error page, in Spanish or English, with Try again and Copy details, instead of staying on the splash. Try again never opens the database twice; when it cannot be closed, the page asks to close and reopen the app.
+- When the data takes a while to open, for example after an update, a notice says it is still loading.
+- In notices with an action, such as the sample portfolio or positions with no price, the text takes the free width and the action sits at the right edge, as far from the border as the icon on the left. When it does not fit beside the text, it moves under it, still on the right.
+- With TalkBack, the theme options in Settings (System, Light, Dark) are focused and chosen one by one, and the chosen one is announced as selected. They used to be read as a single element.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added
@@ -31,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Crypto prices from Kraken, once turned on.
 - Hide amounts, and lock the app.
 
-[Unreleased]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/aritzmmartinez/quoin-mobile/releases/tag/v0.1.0

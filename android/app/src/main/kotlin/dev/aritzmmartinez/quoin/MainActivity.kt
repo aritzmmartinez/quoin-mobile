@@ -8,6 +8,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 // Immersive mode for the system navigation bar only; the status bar stays.
 // Done here because none of Flutter's SystemUiMode values fits: `manual`
@@ -31,6 +33,17 @@ class MainActivity : FlutterFragmentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             setRecentsScreenshotEnabled(false)
         }
+    }
+
+    // The API level decides the bottom bar before the first frame (the glass
+    // shaders stay off up to Android 12L); a channel of its own instead of
+    // a plugin for one number.
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.aritzmmartinez.quoin/device")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "sdkInt") result.success(Build.VERSION.SDK_INT) else result.notImplemented()
+            }
     }
 
     // Android shows the bar again after another app, a dialog or the

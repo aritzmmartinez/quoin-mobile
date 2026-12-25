@@ -1,39 +1,39 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:quoin/src/app/app.dart';
 import 'package:quoin/src/app/dependencies.dart';
 import 'package:quoin/src/app/licenses.dart';
-import 'package:quoin/src/features/portfolio/data/database/prices_database.dart';
-import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
-import 'package:quoin/src/features/settings/data/datasources/settings_local_datasource.dart';
-import 'package:quoin/src/features/sync/data/datasources/device_identity_datasource.dart';
+import 'package:quoin/src/app/startup/bar_style.dart';
+import 'package:quoin/src/app/startup/error_report.dart';
+import 'package:quoin/src/app/startup/startup.dart';
+import 'package:quoin/src/app/startup/startup_gate.dart';
+import 'package:quoin/src/ui/organisms/quoin_bar_surface.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+void main() {
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  final log = ErrorLog()..install();
   registerLicenses();
-  final prefs = await SharedPreferencesWithCache.create(
-    cacheOptions: const SharedPreferencesWithCacheOptions(
-      allowList: preferenceKeys,
-    ),
-  );
-  final database = QuoinDatabase.open();
-  final support = await getApplicationSupportDirectory();
-  try {
-    await DeviceIdentityDataSource(database, support).claim();
-  } on Exception {
-    // The app opens all the same; the next start tries again.
-  }
-  await LiquidGlassWidgets.initialize();
+  binding.deferFirstFrame();
   runApp(
-    ProviderScope(
-      overrides: dependencies(prefs, database, PricesDatabase.open(), support),
-      child: LiquidGlassWidgets.wrap(
-        brightnessResolver: Theme.maybeBrightnessOf,
-        child: const QuoinApp(),
+    StartupGate(
+      startup: Startup(StartupSteps.device(reportedErrors: () => log.count)),
+      log: log,
+      showFirstFrame: binding.allowFirstFrame,
+      app: (ready) => ProviderScope(
+        overrides: [
+          ...dependencies(
+            ready.preferences,
+            ready.database,
+            ready.prices,
+            ready.support,
+          ),
+          startupEnvironmentProvider.overrideWithValue(ready.environment),
+        ],
+        child: QuoinGlass.wrap(
+          enabled: ready.environment.glassReady,
+          child: const QuoinApp(),
+        ),
       ),
     ),
   );

@@ -31,6 +31,7 @@ class QuoinBottomBar extends StatelessWidget {
     required this.addLabel,
     required this.onAdd,
     this.placement = QuoinBarActionPlacement.trailing,
+    this.style = QuoinBarStyle.glass,
   }) : assert(items.length == 4);
 
   static const double gap = 10;
@@ -44,6 +45,7 @@ class QuoinBottomBar extends StatelessWidget {
   final String addLabel;
   final VoidCallback onAdd;
   final QuoinBarActionPlacement placement;
+  final QuoinBarStyle style;
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +113,7 @@ class QuoinBottomBar extends StatelessWidget {
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.3,
         child: QuoinGlassLayer(
+          style: style,
           child: switch (placement) {
             QuoinBarActionPlacement.center => pill,
             QuoinBarActionPlacement.leading => Row(
@@ -322,7 +325,7 @@ class _InlineAddButton extends StatelessWidget {
   }
 }
 
-/// The add button as a glass circle of its own, as high as the pill.
+/// The add button as a circle of its own, as high as the pill.
 class _DetachedAddButton extends StatelessWidget {
   const _DetachedAddButton({
     required this.icon,

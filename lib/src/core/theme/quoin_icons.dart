@@ -76,6 +76,7 @@ abstract final class QuoinIcons {
     HugeIcons.strokeRoundedCheckmarkCircle02,
   );
   static const alert = QuoinIconData._(HugeIcons.strokeRoundedAlert02);
+  static const copy = QuoinIconData._(HugeIcons.strokeRoundedCopy01);
 
   // Sync.
   static const toPhone = QuoinIconData._(HugeIcons.strokeRoundedArrowDown02);

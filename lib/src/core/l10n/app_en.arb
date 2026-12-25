@@ -715,5 +715,15 @@
         "type": "int"
       }
     }
-  }
+  },
+  "startupLoadingTitle": "Opening your data…",
+  "startupLoadingBody": "This can take a moment after an update. Keep the app open.",
+  "startupFailedTitle": "Quoin couldn't start",
+  "startupFailedBody": "Your data is still on the phone. Try again; if it fails again, copy the technical details to ask for help.",
+  "startupRetry": "Try again",
+  "startupCopyDetails": "Copy details",
+  "startupDetailsCopied": "Details copied",
+  "startupDetailsCopiedBody": "They include none of your portfolio data.",
+  "startupRestartTitle": "Close Quoin and open it again",
+  "startupRestartBody": "The database is still busy, so it can't be retried from here. Your data is still on the phone."
 }
