@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/core/theme/quoin_theme.dart';
+import 'package:quoin/src/ui/molecules/quoin_segmented.dart';
 import 'package:quoin/src/ui/molecules/settings_row.dart';
 import 'package:quoin/src/ui/organisms/settings_section.dart';
 
@@ -56,6 +57,38 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a control stays out of the row: each option is its own node', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(
+      tester,
+      SettingsRow(
+        icon: QuoinIcons.theme,
+        label: 'Tema',
+        control: QuoinSegmented<int>(
+          segments: const [(0, 'Sistema'), (1, 'Claro'), (2, 'Oscuro')],
+          selected: 2,
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    final row = tester.getSemantics(find.text('Tema'));
+    expect(row.label, 'Tema');
+    expect(row, isSemantics(isSelected: false));
+    for (final (label, selected) in [
+      ('Sistema', false),
+      ('Claro', false),
+      ('Oscuro', true),
+    ]) {
+      final option = tester.getSemantics(find.text(label));
+      expect(option.id, isNot(row.id));
+      expect(option.label, label);
+      expect(option, isSemantics(isSelected: selected, hasTapAction: true));
+    }
+    semantics.dispose();
+  });
 
   testWidgets('a section heading is its own node, not part of a row', (
     tester,

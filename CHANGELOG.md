@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A failure while starting shows an error page, in Spanish or English, with Try again and Copy details, instead of staying on the splash. Try again never opens the database twice; when it cannot be closed, the page asks to close and reopen the app.
 - When the data takes a while to open, for example after an update, a notice says it is still loading.
+- In notices with an action, such as the sample portfolio or positions with no price, the text takes the free width and the action sits at the right edge, as far from the border as the icon on the left. When it does not fit beside the text, it moves under it, still on the right.
 
 ## [0.2.0] - 2026-12-21
 

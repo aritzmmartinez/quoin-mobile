@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/features/import/presentation/pages/import_page.dart';
@@ -85,6 +86,51 @@ void main() {
       Theme.of(tester.element(find.byType(QuoinPage))).brightness,
       Brightness.dark,
     );
+  });
+
+  testWidgets('each theme option is focused, announced and picked alone', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final prefs = await pumpApp(
+      tester,
+      prefs: {'locale': 'es', 'themeMode': 'light'},
+    );
+    await tester.tap(_tab('Ajustes'));
+    await tester.pumpAndSettle();
+
+    final row = tester.getSemantics(find.text('Tema'));
+    expect(row.label, 'Tema');
+    SemanticsNode option(String label) => tester.getSemantics(
+      find.descendant(of: find.byType(QuoinPage), matching: find.text(label)),
+    );
+    for (final (label, selected) in [
+      ('Sistema', false),
+      ('Claro', true),
+      ('Oscuro', false),
+    ]) {
+      expect(option(label).id, isNot(row.id));
+      expect(option(label).label, label);
+      expect(
+        option(label),
+        isSemantics(
+          isButton: true,
+          isSelected: selected,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+    }
+
+    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+      option('Oscuro').id,
+      SemanticsAction.tap,
+    );
+    await tester.pumpAndSettle();
+    expect(prefs.getString('themeMode'), 'dark');
+    expect(option('Oscuro'), isSemantics(isSelected: true));
+    expect(option('Claro'), isSemantics(isSelected: false));
+    semantics.dispose();
   });
 
   testWidgets('choosing a language in Settings applies and stores it', (
