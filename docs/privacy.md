@@ -9,6 +9,12 @@ crash reporting. The portfolio, its database and every calculation stay on
 the phone. Only three things go out, each started by the user or by data the
 user put there; the third only once the user turns it on.
 
+If the app cannot start, «Copy details» on its error page puts a short
+technical report on the clipboard, only when the user taps it: the start-up
+step, the error's type and code, the app and Android versions, and the stack
+with local paths removed; never the error's text or any portfolio data.
+Errors are otherwise kept in memory while the app runs, never written or sent.
+
 ## The European Central Bank
 
 - **What:** a request for one currency's euro reference rates. It carries the

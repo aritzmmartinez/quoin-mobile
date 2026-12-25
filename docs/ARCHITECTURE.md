@@ -5,9 +5,10 @@ logic lives in a pure Dart package; shared widgets follow atomic design.
 
 ```
 lib/
-  main.dart              startup: fonts licence, preferences, ProviderScope
+  main.dart              error log, StartupGate, ProviderScope
   src/
     app/                 MaterialApp, router, shell, dependencies.dart
+      startup/           start-up steps, their error and loading pages, bar style
     core/
       error/             exceptions.dart, failures.dart, result.dart
       theme/             colours, tokens, type scale, icon set

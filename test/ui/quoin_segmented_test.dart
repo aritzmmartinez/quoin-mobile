@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_theme.dart';
@@ -32,6 +33,45 @@ void main() {
       tester.getSemantics(find.text('Ventas')),
       isSemantics(isSelected: true, isButton: true),
     );
+  });
+
+  testWidgets('each option is a node of its own: label, state and tap', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    int? changed;
+    await tester.pumpWidget(
+      _app(
+        QuoinSegmented<int>(
+          segments: segments,
+          selected: 1,
+          onChanged: (v) => changed = v,
+        ),
+      ),
+    );
+    final nodes = [
+      for (final (_, label) in segments) tester.getSemantics(find.text(label)),
+    ];
+    expect({for (final n in nodes) n.id}, hasLength(segments.length));
+    for (final (i, node) in nodes.indexed) {
+      expect(node.label, segments[i].$2);
+      expect(
+        node,
+        isSemantics(
+          isButton: true,
+          isInMutuallyExclusiveGroup: true,
+          isSelected: i == 1,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+    }
+    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+      nodes[2].id,
+      SemanticsAction.tap,
+    );
+    expect(changed, 2);
+    semantics.dispose();
   });
 
   for (final reduceMotion in [false, true]) {

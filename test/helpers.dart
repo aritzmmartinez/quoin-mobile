@@ -55,17 +55,7 @@ Future<SharedPreferencesWithCache> pumpApp(
           prices ?? memoryPrices(),
           Directory.systemTemp.createTempSync('quoin-test-'),
         ),
-        appVersionProvider.overrideWith((ref) => '0.0.0-test'),
-        nowProvider.overrideWithValue(now ?? () => testNow),
-        backgroundProvider.overrideWithValue(inline),
-        qrScannerProvider.overrideWithValue(fakeScanner),
-        pcFinderDataSourceProvider.overrideWithValue(
-          finder ??
-              PcFinderDataSource(
-                localIps: () async => const ['192.168.1.50'],
-                probe: (_, _, _, _) async => null,
-              ),
-        ),
+        ...testOverrides(now: now, finder: finder),
         ...overrides,
       ],
       child: const QuoinApp(),
@@ -74,6 +64,23 @@ Future<SharedPreferencesWithCache> pumpApp(
   await tester.pumpAndSettle();
   return cache;
 }
+
+List<Override> testOverrides({
+  DateTime Function()? now,
+  PcFinderDataSource? finder,
+}) => [
+  appVersionProvider.overrideWith((ref) => '0.0.0-test'),
+  nowProvider.overrideWithValue(now ?? () => testNow),
+  backgroundProvider.overrideWithValue(inline),
+  qrScannerProvider.overrideWithValue(fakeScanner),
+  pcFinderDataSourceProvider.overrideWithValue(
+    finder ??
+        PcFinderDataSource(
+          localIps: () async => const ['192.168.1.50'],
+          probe: (_, _, _, _) async => null,
+        ),
+  ),
+];
 
 final testNow = DateTime.utc(2026, 10, 30, 10);
 

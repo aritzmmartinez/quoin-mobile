@@ -10,6 +10,12 @@ import 'package:quoin/src/core/theme/quoin_theme.dart';
 import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 
+Locale resolveQuoinLocale(Locale? locale, Iterable<Locale> supported) =>
+    supported.firstWhere(
+      (l) => l.languageCode == locale?.languageCode,
+      orElse: () => const Locale('es'),
+    );
+
 class QuoinApp extends ConsumerWidget {
   const QuoinApp({super.key});
 
@@ -24,10 +30,7 @@ class QuoinApp extends ConsumerWidget {
       locale: ref.watch(localeProvider),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      localeResolutionCallback: (locale, supported) => supported.firstWhere(
-        (l) => l.languageCode == locale?.languageCode,
-        orElse: () => const Locale('es'),
-      ),
+      localeResolutionCallback: resolveQuoinLocale,
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: quoinOverlayStyle(Theme.of(context).brightness),
