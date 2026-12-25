@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- On Android 12L and earlier the bottom bar is drawn without the glass effect, to rule it out of a black screen reported after the splash on an Android 12 phone. The glass also gives way to the plain bar on any phone where it fails to load.
+
+### Fixed
+
+- A failure while starting shows an error page, in Spanish or English, with Try again and Copy details, instead of staying on the splash. Try again never opens the database twice; when it cannot be closed, the page asks to close and reopen the app.
+- When the data takes a while to open, for example after an update, a notice says it is still loading.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:quoin/src/app/router.dart';
+import 'package:quoin/src/app/startup/bar_style.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
@@ -177,6 +178,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         addIcon: QuoinIcons.add,
         addLabel: l10n.importCsv,
         onAdd: () => context.push(Routes.import),
+        style: ref.watch(barStyleProvider),
       ),
     );
   }

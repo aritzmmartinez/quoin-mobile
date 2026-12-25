@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:quoin/src/app/router.dart';
+import 'package:quoin/src/app/startup/bar_style.dart';
 import 'package:quoin/src/core/error/result.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/core/l10n/residence_name.dart';
@@ -155,6 +156,13 @@ class SettingsPage extends ConsumerWidget {
                 icon: QuoinIcons.gallery,
                 label: 'Galería de componentes',
                 onTap: () => context.push(Routes.gallery),
+              ),
+              SettingsRow(
+                icon: QuoinIcons.theme,
+                label: 'Barra sin shaders',
+                subtitle: 'La de Android 12L y anteriores',
+                toggled: ref.watch(forcePlainBarProvider),
+                onToggle: ref.read(forcePlainBarProvider.notifier).set,
               ),
               SettingsRow(
                 icon: QuoinIcons.sampleData,

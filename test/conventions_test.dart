@@ -15,6 +15,19 @@ void main() {
     expect(offenders, isEmpty);
   });
 
+  test('only quoin_bar_surface.dart imports liquid_glass_widgets', () {
+    final offenders = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .where((f) => !f.path.endsWith('quoin_bar_surface.dart'))
+        .where(
+          (f) => f.readAsStringSync().contains('package:liquid_glass_widgets/'),
+        )
+        .map((f) => f.path);
+    expect(offenders, isEmpty);
+  });
+
   test('only quoin_type.dart sets font sizes', () {
     final offenders = Directory('lib')
         .listSync(recursive: true)
