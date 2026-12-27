@@ -8,7 +8,6 @@ import 'package:quoin/src/app/startup/bar_style.dart';
 import 'package:quoin/src/app/startup/error_report.dart';
 import 'package:quoin/src/app/startup/startup.dart';
 import 'package:quoin/src/app/startup/startup_gate.dart';
-import 'package:quoin/src/ui/organisms/quoin_bar_surface.dart';
 
 void main() {
   final binding = WidgetsFlutterBinding.ensureInitialized();
@@ -17,7 +16,7 @@ void main() {
   binding.deferFirstFrame();
   runApp(
     StartupGate(
-      startup: Startup(StartupSteps.device(reportedErrors: () => log.count)),
+      startup: Startup(StartupSteps.device()),
       log: log,
       showFirstFrame: binding.allowFirstFrame,
       app: (ready) => ProviderScope(
@@ -30,10 +29,7 @@ void main() {
           ),
           startupEnvironmentProvider.overrideWithValue(ready.environment),
         ],
-        child: QuoinGlass.wrap(
-          enabled: ready.environment.glassReady,
-          child: const QuoinApp(),
-        ),
+        child: const QuoinApp(),
       ),
     ),
   );

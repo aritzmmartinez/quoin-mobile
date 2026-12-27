@@ -36,6 +36,7 @@ class QuoinPillButton extends StatelessWidget {
           child: Center(
             widthFactor: 1,
             child: Material(
+              animationDuration: Duration.zero,
               type: MaterialType.transparency,
               shape: StadiumBorder(side: BorderSide(color: c.border)),
               clipBehavior: Clip.antiAlias,

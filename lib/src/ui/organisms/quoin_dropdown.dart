@@ -38,6 +38,7 @@ class QuoinDropdown<T> extends StatelessWidget {
           alignment: AlignmentDirectional.centerStart,
           widthFactor: 1,
           child: Material(
+            animationDuration: Duration.zero,
             color: c.surface,
             shape: StadiumBorder(side: BorderSide(color: c.border)),
             clipBehavior: Clip.antiAlias,

@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/core/theme/quoin_theme.dart';
@@ -13,7 +14,7 @@ const _labels = ['Inicio', 'Cartera', 'Análisis', 'Ajustes'];
 Widget _bar({
   bool reduceMotion = false,
   QuoinBarActionPlacement placement = QuoinBarActionPlacement.trailing,
-  QuoinBarStyle style = QuoinBarStyle.glass,
+  QuoinBarStyle style = QuoinBarStyle.blur,
   ThemeData? theme,
 }) {
   var current = 0;
@@ -160,29 +161,71 @@ void main() {
     });
   });
 
+  group('the labels', () {
+    double contrast(Color a, Color b) {
+      final (la, lb) = (a.computeLuminance(), b.computeLuminance());
+      return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+    }
+
+    TextStyle styleOf(WidgetTester tester, String label) =>
+        tester.widget<Text>(find.text(label)).style!;
+
+    testWidgets('read in light over the darkest slice of the allocation', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_bar(theme: quoinLightTheme));
+      const c = QuoinColors.light;
+      // The slice as it reaches the bar with no fade over it, the worst case.
+      final under = Color.alphaBlend(
+        c.surface.withValues(alpha: QuoinBarSurface.lightTintOpacity),
+        c.dn1,
+      );
+      for (final label in _labels) {
+        expect(
+          contrast(styleOf(tester, label).color!, under),
+          greaterThanOrEqualTo(4.5),
+          reason: label,
+        );
+      }
+    });
+
+    for (final (name, theme) in [
+      ('dark', quoinDarkTheme),
+      ('light', quoinLightTheme),
+    ]) {
+      testWidgets('tell the active tab by colour and weight in $name', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_bar(theme: theme));
+        final active = styleOf(tester, 'Inicio');
+        final idle = styleOf(tester, 'Cartera');
+        expect(active.color, isNot(idle.color));
+        expect(active.fontWeight!.value, greaterThan(idle.fontWeight!.value));
+      });
+    }
+  });
+
   group('the plain bar', () {
-    final glassWidgets = find.byWidgetPredicate(
-      (w) => w is AdaptiveLiquidGlassLayer || w is GlassContainer,
-    );
+    final blurs = find.byType(BackdropFilter);
     Rect pill(WidgetTester tester) => tester.getRect(
       find.byWidgetPredicate((w) => w is QuoinBarSurface && w.child is Padding),
     );
     Rect add(WidgetTester tester) =>
         tester.getRect(find.byTooltip('Importar CSV'));
 
-    testWidgets('runs none of the glass widgets', (tester) async {
+    testWidgets('blurs nothing', (tester) async {
       await tester.pumpWidget(_bar());
-      expect(glassWidgets, findsWidgets, reason: 'glass, for contrast');
+      expect(blurs, findsNWidgets(2), reason: 'the blur, for contrast');
       await tester.pumpWidget(_bar(style: QuoinBarStyle.plain));
-      expect(glassWidgets, findsNothing);
+      expect(blurs, findsNothing);
     });
 
-    testWidgets('keeps the size and place of the glass bar', (tester) async {
+    testWidgets('keeps the size and place of the blurred bar', (tester) async {
       await tester.pumpWidget(_bar());
-      final (glassPill, glassAdd) = (pill(tester), add(tester));
+      final (blurPill, blurAdd) = (pill(tester), add(tester));
       await tester.pumpWidget(_bar(style: QuoinBarStyle.plain));
-      expect(pill(tester), glassPill);
-      expect(add(tester), glassAdd);
+      expect(pill(tester), blurPill);
+      expect(add(tester), blurAdd);
       expect(add(tester).height, QuoinBarSurface.height);
     });
 
@@ -206,9 +249,7 @@ void main() {
       ('dark', quoinDarkTheme, QuoinColors.dark),
       ('light', quoinLightTheme, QuoinColors.light),
     ]) {
-      testWidgets('is opaque in the glass tint colour in $name', (
-        tester,
-      ) async {
+      testWidgets('is opaque in the tint colour in $name', (tester) async {
         await tester.pumpWidget(_bar(style: QuoinBarStyle.plain, theme: theme));
         final fill = tester
             .widgetList<DecoratedBox>(
@@ -220,7 +261,7 @@ void main() {
             .map((b) => (b.decoration as ShapeDecoration).color)
             .first;
         final tint = name == 'dark' ? colors.border : colors.surface;
-        expect(fill, tint, reason: 'opaque, in the glass tint colour');
+        expect(fill, tint, reason: 'opaque, in the tint colour');
       });
     }
 

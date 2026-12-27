@@ -31,7 +31,7 @@ class QuoinBottomBar extends StatelessWidget {
     required this.addLabel,
     required this.onAdd,
     this.placement = QuoinBarActionPlacement.trailing,
-    this.style = QuoinBarStyle.glass,
+    this.style = QuoinBarStyle.blur,
   }) : assert(items.length == 4);
 
   static const double gap = 10;
@@ -112,7 +112,7 @@ class QuoinBottomBar extends StatelessWidget {
       // The bar keeps its height: text inside it scales only to 1.3.
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.3,
-        child: QuoinGlassLayer(
+        child: QuoinBarLayer(
           style: style,
           child: switch (placement) {
             QuoinBarActionPlacement.center => pill,
@@ -254,7 +254,12 @@ class _BarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = QuoinColors.of(context);
-    final color = selected ? c.accent : c.muted;
+    // Over a dark row the light bar turns grey, where `muted` falls short of
+    // 4.5:1; the active tab then stands apart by its weight and its pill too.
+    final idle = Theme.of(context).brightness == Brightness.dark
+        ? c.muted
+        : c.body;
+    final color = selected ? c.accent : idle;
     return Semantics(
       button: true,
       selected: selected,
@@ -271,7 +276,10 @@ class _BarButton extends StatelessWidget {
                 item.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: QuoinType.of(context).small.copyWith(color: color),
+                style: QuoinType.of(context).small.copyWith(
+                  color: color,
+                  fontWeight: selected ? FontWeight.w600 : null,
+                ),
               ),
             ],
           ),

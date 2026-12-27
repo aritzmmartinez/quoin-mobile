@@ -26,6 +26,7 @@ class QuoinApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: quoinLightTheme,
       darkTheme: quoinDarkTheme,
+      themeAnimationStyle: AnimationStyle.noAnimation,
       themeMode: ref.watch(themeModeProvider),
       locale: ref.watch(localeProvider),
       localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -15,15 +15,13 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('only quoin_bar_surface.dart imports liquid_glass_widgets', () {
+  test('only quoin_bar_surface.dart blurs the backdrop', () {
     final offenders = Directory('lib')
         .listSync(recursive: true)
         .whereType<File>()
         .where((f) => f.path.endsWith('.dart'))
         .where((f) => !f.path.endsWith('quoin_bar_surface.dart'))
-        .where(
-          (f) => f.readAsStringSync().contains('package:liquid_glass_widgets/'),
-        )
+        .where((f) => f.readAsStringSync().contains('BackdropFilter'))
         .map((f) => f.path);
     expect(offenders, isEmpty);
   });

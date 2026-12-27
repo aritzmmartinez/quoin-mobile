@@ -8,12 +8,10 @@ void main() {
     QuoinBarStyle choose({
       bool android = true,
       int? sdk,
-      bool glassReady = true,
       bool forcePlain = false,
     }) => chooseBarStyle(
       android: android,
       androidSdk: sdk,
-      glassReady: glassReady,
       forcePlain: forcePlain,
     );
 
@@ -23,9 +21,9 @@ void main() {
       }
     });
 
-    test('Android 13 and later get glass', () {
+    test('Android 13 and later get the blur', () {
       for (final sdk in [33, 34, 36]) {
-        expect(choose(sdk: sdk), QuoinBarStyle.glass, reason: 'API $sdk');
+        expect(choose(sdk: sdk), QuoinBarStyle.blur, reason: 'API $sdk');
       }
     });
 
@@ -33,13 +31,8 @@ void main() {
       expect(choose(sdk: null), QuoinBarStyle.plain);
     });
 
-    test('other platforms get glass without a level', () {
-      expect(choose(android: false), QuoinBarStyle.glass);
-    });
-
-    test('glass that did not initialise falls back to plain', () {
-      expect(choose(sdk: 36, glassReady: false), QuoinBarStyle.plain);
-      expect(choose(android: false, glassReady: false), QuoinBarStyle.plain);
+    test('other platforms get the blur without a level', () {
+      expect(choose(android: false), QuoinBarStyle.blur);
     });
 
     test('the debug switch only ever turns it plain', () {
@@ -48,52 +41,27 @@ void main() {
     });
   });
 
-  test('canUseShaders agrees with the choice when glass is ready', () {
-    for (final sdk in [null, 31, 32, 33, 36]) {
-      expect(
-        canUseShaders(android: true, androidSdk: sdk),
-        chooseBarStyle(
-              android: true,
-              androidSdk: sdk,
-              glassReady: true,
-              forcePlain: false,
-            ) ==
-            QuoinBarStyle.glass,
-      );
-    }
-  });
-
-  test('the provider follows start-up and the debug switch', () {
+  ProviderContainer started({required int sdk}) {
     final container = ProviderContainer(
       overrides: [
         startupEnvironmentProvider.overrideWithValue(
-          const StartupEnvironment(
-            android: true,
-            androidSdk: 34,
-            glassReady: true,
-          ),
+          StartupEnvironment(android: true, androidSdk: sdk),
         ),
       ],
     );
     addTearDown(container.dispose);
-    expect(container.read(barStyleProvider), QuoinBarStyle.glass);
+    return container;
+  }
+
+  test('the provider follows start-up and the debug switch', () {
+    final container = started(sdk: 34);
+    expect(container.read(barStyleProvider), QuoinBarStyle.blur);
     container.read(forcePlainBarProvider.notifier).set(true);
     expect(container.read(barStyleProvider), QuoinBarStyle.plain);
   });
 
   test('an Android 12 start gives the plain bar whatever the switch says', () {
-    final container = ProviderContainer(
-      overrides: [
-        startupEnvironmentProvider.overrideWithValue(
-          const StartupEnvironment(
-            android: true,
-            androidSdk: 31,
-            glassReady: false,
-          ),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
+    final container = started(sdk: 31);
     expect(container.read(barStyleProvider), QuoinBarStyle.plain);
   });
 }

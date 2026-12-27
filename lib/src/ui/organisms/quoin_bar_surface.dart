@@ -1,39 +1,25 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'package:quoin/src/core/theme/quoin_colors.dart';
 
-enum QuoinBarStyle { glass, plain }
-
-abstract final class QuoinGlass {
-  static Future<void> initialize() => LiquidGlassWidgets.initialize();
-
-  static Widget wrap({required bool enabled, required Widget child}) => enabled
-      ? LiquidGlassWidgets.wrap(
-          brightnessResolver: Theme.maybeBrightnessOf,
-          child: child,
-        )
-      : child;
-}
+enum QuoinBarStyle { blur, plain }
 
 /// One capture of what lies behind the bar, shared by every [QuoinBarSurface]
-/// inside it: the pill and a detached button refract the same backdrop and
-/// cost one pass, not two. With [QuoinBarStyle.plain] there is no capture:
-/// each surface is an opaque shape in the glass's tint colour.
+/// inside it: the pill and a detached button cost one blur, not two. With
+/// [QuoinBarStyle.plain] nothing is captured: each surface is an opaque shape
+/// in the tint's colour.
 ///
-/// Premium quality: the standard shader keeps a hard rim over dark backdrops.
-/// No blending, so shapes a few pixels apart stay apart instead of melting
-/// into each other.
-class QuoinGlassLayer extends StatelessWidget {
-  const QuoinGlassLayer({
+/// The blur is the engine's own, never a fragment shader: a glass shader kept
+/// a mid-range GPU at its limit while scrolling and compiled for two seconds
+/// at every start.
+class QuoinBarLayer extends StatelessWidget {
+  const QuoinBarLayer({
     super.key,
-    this.style = QuoinBarStyle.glass,
+    this.style = QuoinBarStyle.blur,
     required this.child,
   });
-
-  /// How much of the tint covers the backdrop: enough to keep the labels
-  /// legible over any row, little enough that what scrolls under shows.
-  static const tintOpacity = 0.55;
 
   final QuoinBarStyle style;
   final Widget child;
@@ -41,22 +27,10 @@ class QuoinGlassLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scoped = _BarStyleScope(style: style, child: child);
-    if (style == QuoinBarStyle.plain) return scoped;
-    final c = QuoinColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final settings = dark
-        ? LiquidGlassSettings.ios27Dark
-        : LiquidGlassSettings.ios27Light.copyWith(rimShade: 0);
-    return AdaptiveLiquidGlassLayer(
-      quality: GlassQuality.premium,
-      blendAmount: 0,
-      settings: settings.copyWith(
-        glassColor: (dark ? c.border : c.surface).withValues(
-          alpha: tintOpacity,
-        ),
-      ),
-      child: scoped,
-    );
+    return switch (style) {
+      QuoinBarStyle.blur => BackdropGroup(child: scoped),
+      QuoinBarStyle.plain => scoped,
+    };
   }
 }
 
@@ -67,13 +41,13 @@ class _BarStyleScope extends InheritedWidget {
 
   static QuoinBarStyle of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_BarStyleScope>()?.style ??
-      QuoinBarStyle.glass;
+      QuoinBarStyle.plain;
 
   @override
   bool updateShouldNotify(_BarStyleScope old) => old.style != style;
 }
 
-/// A shape of the bar, drawn in the nearest [QuoinGlassLayer]: the pill, or a
+/// A shape of the bar, drawn in the nearest [QuoinBarLayer]: the pill, or a
 /// [QuoinBarSurface.circle] as wide as the pill is high.
 class QuoinBarSurface extends StatelessWidget {
   const QuoinBarSurface({super.key, required this.child}) : _circle = false;
@@ -83,8 +57,20 @@ class QuoinBarSurface extends StatelessWidget {
 
   static const double height = 68;
 
+  /// How much of the tint covers the backdrop: enough to keep the labels
+  /// legible over any row, little enough that what scrolls under shows. Light
+  /// needs more: the darkest slice of the allocation passes under it.
+  static const darkTintOpacity = 0.55;
+  static const lightTintOpacity = 0.70;
+
   static const _shape = RoundedSuperellipseBorder(
     borderRadius: BorderRadius.all(Radius.circular(height / 2)),
+  );
+
+  static final _blur = ImageFilter.blur(
+    sigmaX: 14,
+    sigmaY: 14,
+    tileMode: TileMode.mirror,
   );
 
   final Widget child;
@@ -93,25 +79,31 @@ class QuoinBarSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = QuoinColors.of(context);
-    final width = _circle ? height : null;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tint = dark ? c.border : c.surface;
+    final content = SizedBox(
+      height: height,
+      width: _circle ? height : null,
+      child: child,
+    );
     final surface = switch (_BarStyleScope.of(context)) {
-      QuoinBarStyle.glass => GlassContainer(
-        quality: GlassQuality.premium,
-        height: height,
-        width: width,
-        shape: const LiquidRoundedSuperellipse(borderRadius: height / 2),
-        child: child,
+      QuoinBarStyle.blur => ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(height / 2),
+        child: BackdropFilter.grouped(
+          filter: _blur,
+          child: ColoredBox(
+            color: tint.withValues(
+              alpha: dark ? darkTintOpacity : lightTintOpacity,
+            ),
+            child: content,
+          ),
+        ),
       ),
       // Opaque: with no blur under it, rows showing through would fight the
       // labels.
       QuoinBarStyle.plain => DecoratedBox(
-        decoration: ShapeDecoration(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? c.border
-              : c.surface,
-          shape: _shape,
-        ),
-        child: SizedBox(height: height, width: width, child: child),
+        decoration: ShapeDecoration(color: tint, shape: _shape),
+        child: content,
       ),
     };
     return CustomPaint(foregroundPainter: _TopRim(c.rim), child: surface);
