@@ -79,6 +79,7 @@ flows: `docs/ARCHITECTURE.md`.
 - Text input: `QuoinTextField` only; label above, required except `.search`; unit suffix in Geist Mono.
 - A hint is short and never carries what the user needs; the search hint is «Buscar», its description is the accessibility label.
 - Chips: `QuoinChip.code` (Geist Mono) for ranges and codes, `QuoinChip.text` (Geist) for filters that are words, such as categories.
+- Cartera's category filter is `categoryFilterProvider`: `pick` from its own chips, `open` from elsewhere (it brings the chip into view). `AppShell` clears it on leaving the tab, so no way back finds an old one.
 - Segmented controls: `QuoinSegmented` (honours reduce motion).
 - Toasts: `showQuoinToast` only, never a `SnackBar` (a test checks it): a block across the top under the status bar, a short title and the detail under it. Positive and negative on the signals' solid fills (`positiveSolid`, `negativeSolid`) with `onSignal` ink; anything else neutral, on `accent`.
 - No ink ripples (`NoSplash` in the theme): a pressed control changes colour (themed `highlightColor`, button overlays) or scales (`Pressable`).

@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Tapping a category in Home's allocation, on its row or on its stretch of the bar, opens the portfolio filtered by it.
+
 ### Changed
 
+- Leaving the portfolio tab clears its category filter, so it always opens on every position.
 - The bottom bar blurs what scrolls under it instead of bending it like glass.
 - In the light theme the bar covers more of what is under it and its labels are darker, so they read well over any row. The active tab's label is also heavier, in both themes.
 

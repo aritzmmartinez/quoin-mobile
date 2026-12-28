@@ -100,6 +100,29 @@ final portfolioOverviewProvider = FutureProvider<Result<PortfolioOverview>>(
   (ref) => fromLedger(ref, (l) => overviewOf(l, ref.watch(nowProvider)())),
 );
 
+/// The category Cartera shows, or null for all of them. [reveal] asks Cartera
+/// to bring the category's chip into view: it was not picked there.
+typedef CategoryFilter = ({String? category, bool reveal});
+
+final categoryFilterProvider =
+    NotifierProvider<CategoryFilterController, CategoryFilter>(
+      CategoryFilterController.new,
+    );
+
+class CategoryFilterController extends Notifier<CategoryFilter> {
+  @override
+  CategoryFilter build() => (category: null, reveal: false);
+
+  /// Picked in Cartera itself.
+  void pick(String? category) => state = (category: category, reveal: false);
+
+  /// Set from elsewhere.
+  void open(String? category) {
+    if (category == null && state.category == null) return;
+    state = (category: category, reveal: true);
+  }
+}
+
 final movementsProvider =
     FutureProvider<Result<({String zone, List<Movement> rows})>>(
       (ref) => fromLedger(

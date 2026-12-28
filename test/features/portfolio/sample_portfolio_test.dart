@@ -115,7 +115,7 @@ void main() {
       );
 
       await store.loadSample(testNow, spanishSampleNames);
-      await store.renameSample((instrument) => instrument.name);
+      expect(await store.renameSample((i) => i.name), isTrue);
       await store.setExposure(_fund, 'COMMODITY', null);
       final issued = (await db.select(db.syncDevice).getSingle()).lastHlc;
       expect(issued, isNotNull);

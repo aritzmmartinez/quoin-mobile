@@ -73,6 +73,7 @@ class HomePage extends ConsumerWidget {
           ],
           ..._content(
             context,
+            ref,
             overview,
             switch (ref.watch(portfolioChartProvider).value) {
               Ok(:final value) => value,
@@ -89,8 +90,14 @@ class HomePage extends ConsumerWidget {
     );
   }
 
+  void _openPortfolio(BuildContext context, WidgetRef ref, String? category) {
+    ref.read(categoryFilterProvider.notifier).open(category);
+    context.go(Routes.portfolio);
+  }
+
   List<Widget> _content(
     BuildContext context,
+    WidgetRef ref,
     PortfolioOverview overview,
     PortfolioChart? chart,
     DateTime now,
@@ -129,14 +136,19 @@ class HomePage extends ConsumerWidget {
       ],
       if (overview.allocation.isNotEmpty) ...[
         QuoinSectionLabel.heading(l10n.homeAllocation),
-        AllocationBar(segments: _segments(l10n, format, overview)),
-        if (overview.allocationAtCost > 0) ...[
-          const SizedBox(height: QuoinSpace.s),
+        AllocationBar(
+          segments: _segments(
+            l10n,
+            format,
+            overview,
+            (category) => _openPortfolio(context, ref, category),
+          ),
+        ),
+        if (overview.allocationAtCost > 0)
           Text(
             l10n.homeAllocationAtCost(overview.allocationAtCost),
             style: type.secondary.copyWith(color: c.muted),
           ),
-        ],
       ],
       if (overview.top.isNotEmpty) ...[
         QuoinSectionLabel.heading(
@@ -144,7 +156,7 @@ class HomePage extends ConsumerWidget {
           padding: const EdgeInsets.only(top: QuoinSpace.block),
           action: QuoinLinkPill(
             label: l10n.homeSeeAll,
-            onTap: () => context.go(Routes.portfolio),
+            onTap: () => _openPortfolio(context, ref, null),
           ),
         ),
         PositionList(
@@ -210,12 +222,14 @@ class HomePage extends ConsumerWidget {
     AppLocalizations l10n,
     QuoinFormat format,
     PortfolioOverview overview,
+    ValueChanged<String> onCategory,
   ) {
     AllocationSegment segment(AllocationSlice slice) => AllocationSegment(
       label: categoryLabel(l10n, slice.category),
       fraction: slice.weight.toDouble(),
       percent: format.percent(slice.weight, decimals: 0, floorNonZero: true),
       unclassified: slice.category == otherCategory,
+      onTap: () => onCategory(slice.category),
     );
     return [
       for (final slice in overview.allocation)
