@@ -55,7 +55,6 @@ const runtimePackages = <String>{
   'leak_tracker',
   'leak_tracker_flutter_testing',
   'leak_tracker_testing',
-  'liquid_glass_widgets',
   'listen',
   'local_auth',
   'local_auth_android',

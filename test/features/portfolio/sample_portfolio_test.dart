@@ -67,7 +67,7 @@ void main() {
         addTearDown(db.close);
         addTearDown(prices.close);
         final store = PortfolioLocalDataSource(db, prices, now: () => now);
-        await store.loadSample(now);
+        await store.loadSample(now, spanishSampleNames);
 
         final ledger =
             (await PortfolioRepositoryImpl(store).load())
@@ -114,7 +114,8 @@ void main() {
         ['dev-pc', _mark],
       );
 
-      await store.loadSample(testNow);
+      await store.loadSample(testNow, spanishSampleNames);
+      expect(await store.renameSample((i) => i.name), isTrue);
       await store.setExposure(_fund, 'COMMODITY', null);
       final issued = (await db.select(db.syncDevice).getSingle()).lastHlc;
       expect(issued, isNotNull);
@@ -185,7 +186,7 @@ void main() {
       expect(before['ledger'], hasLength(1));
 
       await expectLater(
-        store.loadSample(testNow),
+        store.loadSample(testNow, spanishSampleNames),
         throwsA(isA<StorageException>()),
       );
       await store.clearSample();

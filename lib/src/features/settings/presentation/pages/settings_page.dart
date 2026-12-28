@@ -159,7 +159,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               SettingsRow(
                 icon: QuoinIcons.theme,
-                label: 'Barra sin shaders',
+                label: 'Barra opaca',
                 subtitle: 'La de Android 12L y anteriores',
                 toggled: ref.watch(forcePlainBarProvider),
                 onToggle: ref.read(forcePlainBarProvider.notifier).set,

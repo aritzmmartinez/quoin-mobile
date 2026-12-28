@@ -8,6 +8,7 @@ import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/app/startup/bar_style.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/core/theme/quoin_icons.dart';
+import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
 import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/sync_actions.dart';
 import 'package:quoin/src/ui/organisms/quoin_bar_fade.dart';
@@ -20,6 +21,8 @@ const _tabRoots = {
   Routes.analysis,
   Routes.settings,
 };
+
+const _portfolioTab = 1;
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell, required this.branches});
@@ -49,6 +52,13 @@ class _AppShellState extends ConsumerState<AppShell> {
     final index = widget.shell.currentIndex;
     if (!_dragging && _pages.hasClients && _pages.page?.round() != index) {
       _pages.jumpToPage(index);
+    }
+    // On leaving, not on entering: whichever way back to Cartera, no old
+    // filter is waiting there.
+    if (old.shell.currentIndex == _portfolioTab && index != _portfolioTab) {
+      Future.microtask(() {
+        if (mounted) ref.read(categoryFilterProvider.notifier).open(null);
+      });
     }
   }
 

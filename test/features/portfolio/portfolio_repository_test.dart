@@ -84,7 +84,7 @@ void main() {
   );
 
   test('instants are stored as ISO-8601 UTC text', () async {
-    await repository.loadSample(testNow);
+    await repository.loadSample(testNow, spanishSampleNames);
     final row = await db
         .customSelect('SELECT "ts" FROM "LedgerEntry" LIMIT 1')
         .getSingle();
@@ -95,7 +95,7 @@ void main() {
   });
 
   test('the sample portfolio runs the whole chain', () async {
-    await repository.loadSample(testNow);
+    await repository.loadSample(testNow, spanishSampleNames);
     final overview = overviewOf(await load(), testNow);
     final byName = {for (final h in overview.holdings) h.name: h};
 
@@ -127,7 +127,7 @@ void main() {
   });
 
   test('each sample reward is a pair whose cash adds up to nothing', () async {
-    await repository.loadSample(testNow);
+    await repository.loadSample(testNow, spanishSampleNames);
     final inKind = [
       for (final m in movementsOf(await load()))
         if (m.inKind) m,
@@ -141,7 +141,7 @@ void main() {
   });
 
   test('valuation reads only the ECB series, as Quoin does', () async {
-    await repository.loadSample(testNow);
+    await repository.loadSample(testNow, spanishSampleNames);
     final day = rateDayFor(shiftDay(dayOf(testNow, 'Europe/Madrid'), -1));
     await db
         .into(db.fxRate)
@@ -177,7 +177,7 @@ void main() {
   });
 
   test('clearing leaves the empty state', () async {
-    await repository.loadSample(testNow);
+    await repository.loadSample(testNow, spanishSampleNames);
     await repository.clear();
     expect(overviewOf(await load(), testNow).hasLedger, isFalse);
     expect(await prices.select(prices.priceSnapshot).get(), isEmpty);

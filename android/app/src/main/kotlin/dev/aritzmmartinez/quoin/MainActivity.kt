@@ -35,8 +35,8 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    // The API level decides the bottom bar before the first frame (the glass
-    // shaders stay off up to Android 12L); a channel of its own instead of
+    // The API level decides the bottom bar before the first frame (opaque, with
+    // no backdrop blur, up to Android 12L); a channel of its own instead of
     // a plugin for one number.
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

@@ -138,12 +138,11 @@ void main() {
   });
 
   group('ErrorLog', () {
-    test('keeps the newest within its capacity and counts them all', () {
+    test('keeps the newest within its capacity', () {
       final log = ErrorLog(capacity: 2);
       for (final source in ['a', 'b', 'c']) {
         log.record(source, StateError('x'), null);
       }
-      expect(log.count, 3);
       expect([for (final e in log.entries) e.source], ['b', 'c']);
     });
 

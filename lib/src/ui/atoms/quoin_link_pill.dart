@@ -42,6 +42,7 @@ class QuoinLinkPill extends StatelessWidget {
           child: Center(
             widthFactor: 1,
             child: Material(
+              animationDuration: Duration.zero,
               color: Colors.transparent,
               shape: StadiumBorder(side: BorderSide(color: c.border)),
               clipBehavior: Clip.antiAlias,

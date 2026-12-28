@@ -470,32 +470,37 @@ class _ComponentGalleryPageState extends State<ComponentGalleryPage> {
           ),
           ..._sync(context, label),
           label('Distribución'),
-          const AllocationBar(
+          AllocationBar(
             segments: [
               AllocationSegment(
                 label: 'Fondo de renta variable',
                 fraction: 0.46,
                 percent: '46 %',
+                onTap: () {},
               ),
               AllocationSegment(
                 label: 'Fondo de bonos',
                 fraction: 0.3,
                 percent: '30 %',
+                onTap: () {},
               ),
               AllocationSegment(
                 label: 'Acción',
                 fraction: 0.17,
                 percent: '17 %',
+                onTap: () {},
               ),
               AllocationSegment(
                 label: 'Cripto',
                 fraction: 0.05,
                 percent: '5 %',
+                onTap: () {},
               ),
               AllocationSegment(
                 label: 'Sin clasificar',
                 fraction: 0.02,
                 percent: '2 %',
+                onTap: () {},
                 unclassified: true,
               ),
             ],
@@ -549,7 +554,7 @@ class _ComponentGalleryPageState extends State<ComponentGalleryPage> {
               InstrumentIcon.coin(QuoinIcons.crypto),
             ],
           ),
-          label('Posiciones (para ver el cristal de la barra)'),
+          label('Posiciones (para ver el desenfoque de la barra)'),
           PositionList(
             children: [
               const GroupHeader(
@@ -576,7 +581,7 @@ class _ComponentGalleryPageState extends State<ComponentGalleryPage> {
 
   Widget _bar(BuildContext context) {
     final c = QuoinColors.of(context);
-    // Stripes behind the preview so the glass has something to bend.
+    // Stripes behind the preview so the bar has something to blur.
     return ClipRRect(
       borderRadius: BorderRadius.circular(QuoinRadius.card),
       child: DecoratedBox(

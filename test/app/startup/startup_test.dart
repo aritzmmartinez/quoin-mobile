@@ -54,10 +54,6 @@ StartupSteps fakeSteps({
   QuoinDatabase Function()? openDatabase,
   PricesDatabase Function()? openPrices,
   Future<void> Function(QuoinDatabase, Directory)? claimDevice,
-  Future<void> Function()? initializeGlass,
-  int Function()? reportedErrors,
-  bool forcePlain = false,
-  Duration glassTimeout = const Duration(seconds: 2),
 }) => StartupSteps(
   android: android,
   androidSdk: androidSdk ?? () async => null,
@@ -68,10 +64,6 @@ StartupSteps fakeSteps({
   openDatabase: openDatabase ?? memoryDatabase,
   claimDevice: claimDevice ?? (_, _) async {},
   openPrices: openPrices ?? memoryPrices,
-  initializeGlass: initializeGlass ?? () async {},
-  reportedErrors: reportedErrors ?? () => 0,
-  forcePlain: forcePlain,
-  glassTimeout: glassTimeout,
   closeTimeout: const Duration(milliseconds: 100),
 );
 
@@ -80,7 +72,6 @@ void main() {
     final result = await Startup(fakeSteps()).run();
     expect(result, isA<StartupReady>());
     final ready = result as StartupReady;
-    expect(ready.environment.glassReady, isTrue);
     await ready.database.close();
     await ready.prices.close();
   });
@@ -157,79 +148,13 @@ void main() {
     },
   );
 
-  group('glass', () {
-    Future<(StartupReady, int)> start({
-      bool android = true,
-      int? sdk,
-      Future<void> Function()? initialize,
-      int Function()? reportedErrors,
-      bool forcePlain = false,
-    }) async {
-      var calls = 0;
-      final result = await Startup(
-        fakeSteps(
-          android: android,
-          androidSdk: () async => sdk,
-          initializeGlass: () {
-            calls += 1;
-            return initialize?.call() ?? Future.value();
-          },
-          reportedErrors: reportedErrors,
-          forcePlain: forcePlain,
-          glassTimeout: const Duration(milliseconds: 50),
-        ),
-      ).run();
-      return (result as StartupReady, calls);
-    }
-
-    test('is never initialised up to Android 12L', () async {
-      for (final sdk in [null, 31, 32]) {
-        final (ready, calls) = await start(sdk: sdk);
-        expect(calls, 0, reason: 'API $sdk');
-        expect(ready.environment.glassReady, isFalse);
-      }
-    });
-
-    test('is initialised from Android 13', () async {
-      final (ready, calls) = await start(sdk: 33);
-      expect(calls, 1);
-      expect(ready.environment.glassReady, isTrue);
-    });
-
-    test('is not initialised when forced plain', () async {
-      final (ready, calls) = await start(sdk: 36, forcePlain: true);
-      expect(calls, 0);
-      expect(ready.environment.glassReady, isFalse);
-    });
-
-    test('throwing falls back to plain and start-up goes on', () async {
-      final (ready, _) = await start(
-        sdk: 36,
-        initialize: () async => throw StateError('shader'),
-      );
-      expect(ready.environment.glassReady, isFalse);
-    });
-
-    test('hanging falls back to plain after its time limit', () async {
-      final (ready, _) = await start(
-        sdk: 36,
-        initialize: () => Completer<void>().future,
-      );
-      expect(ready.environment.glassReady, isFalse);
-    });
-
-    test(
-      'reporting an error instead of throwing falls back to plain',
-      () async {
-        var errors = 0;
-        final (ready, _) = await start(
-          sdk: 36,
-          initialize: () async => errors += 1,
-          reportedErrors: () => errors,
-        );
-        expect(ready.environment.glassReady, isFalse);
-      },
-    );
+  test('the bar gets the Android level start-up read', () async {
+    final ready =
+        await Startup(fakeSteps(android: true, androidSdk: () async => 36))
+                .run()
+            as StartupReady;
+    expect(ready.environment.android, isTrue);
+    expect(ready.environment.androidSdk, 36);
   });
 
   group('release', () {

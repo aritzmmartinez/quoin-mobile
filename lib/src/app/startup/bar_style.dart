@@ -9,38 +9,24 @@ const _plainBarDefine = bool.fromEnvironment('QUOIN_PLAIN_BAR');
 const forcePlainBarAtStart = !kReleaseMode && _plainBarDefine;
 
 class StartupEnvironment {
-  const StartupEnvironment({
-    required this.android,
-    required this.androidSdk,
-    required this.glassReady,
-  });
+  const StartupEnvironment({required this.android, required this.androidSdk});
 
   final bool android;
   final int? androidSdk;
-  final bool glassReady;
 }
-
-bool canUseShaders({required bool android, required int? androidSdk}) =>
-    !android || (androidSdk != null && androidSdk > lastPlainAndroidSdk);
 
 QuoinBarStyle chooseBarStyle({
   required bool android,
   required int? androidSdk,
-  required bool glassReady,
   required bool forcePlain,
 }) =>
     !forcePlain &&
-        glassReady &&
-        canUseShaders(android: android, androidSdk: androidSdk)
-    ? QuoinBarStyle.glass
+        (!android || (androidSdk != null && androidSdk > lastPlainAndroidSdk))
+    ? QuoinBarStyle.blur
     : QuoinBarStyle.plain;
 
 final startupEnvironmentProvider = Provider<StartupEnvironment>(
-  (ref) => const StartupEnvironment(
-    android: false,
-    androidSdk: null,
-    glassReady: true,
-  ),
+  (ref) => const StartupEnvironment(android: false, androidSdk: null),
 );
 
 final forcePlainBarProvider = NotifierProvider<ForcePlainBar, bool>(
@@ -59,7 +45,6 @@ final barStyleProvider = Provider<QuoinBarStyle>((ref) {
   return chooseBarStyle(
     android: environment.android,
     androidSdk: environment.androidSdk,
-    glassReady: environment.glassReady,
     forcePlain: ref.watch(forcePlainBarProvider),
   );
 });

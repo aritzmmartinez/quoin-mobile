@@ -40,6 +40,7 @@ class NoticeRow extends StatelessWidget {
       label: '$text, $action',
       excludeSemantics: true,
       child: Material(
+        animationDuration: Duration.zero,
         type: MaterialType.transparency,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(QuoinRadius.compact),

@@ -25,6 +25,7 @@ class SettingsSection extends StatelessWidget {
           ),
         ),
         Material(
+          animationDuration: Duration.zero,
           color: c.surface,
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(

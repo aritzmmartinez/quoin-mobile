@@ -30,6 +30,7 @@ class StatTile extends StatelessWidget {
       label: spoken(context, '$label, $value'),
       excludeSemantics: true,
       child: Material(
+        animationDuration: Duration.zero,
         color: c.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(QuoinRadius.compact),
