@@ -19,6 +19,7 @@ class QuoinCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = QuoinColors.of(context);
     return Material(
+      animationDuration: Duration.zero,
       color: c.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(

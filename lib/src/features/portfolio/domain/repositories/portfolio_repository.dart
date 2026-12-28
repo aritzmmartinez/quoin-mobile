@@ -3,6 +3,7 @@ import 'package:quoin_core/quoin_core.dart';
 import 'package:quoin/src/core/error/result.dart';
 import 'package:quoin/src/features/portfolio/domain/entities/portfolio_ledger.dart';
 import 'package:quoin/src/features/portfolio/domain/entities/price_series.dart';
+import 'package:quoin/src/features/portfolio/domain/entities/sample_instrument.dart';
 
 abstract interface class PortfolioRepository {
   Future<Result<PortfolioLedger>> load();
@@ -13,7 +14,9 @@ abstract interface class PortfolioRepository {
     List<String> instrumentIds,
   );
 
-  Future<Result<void>> loadSample(DateTime now);
+  Future<Result<void>> loadSample(DateTime now, SampleNames names);
+
+  Future<Result<bool>> renameSample(SampleNames names);
 
   Future<Result<void>> clearSample();
 

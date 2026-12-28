@@ -10,7 +10,6 @@ import 'package:quoin/src/features/portfolio/data/database/prices_database.dart'
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
 import 'package:quoin/src/features/settings/data/datasources/settings_local_datasource.dart';
 import 'package:quoin/src/features/sync/data/datasources/device_identity_datasource.dart';
-import 'package:quoin/src/ui/organisms/quoin_bar_surface.dart';
 
 enum StartupStage { preferences, storage, database }
 
@@ -23,31 +22,22 @@ class StartupSteps {
     required this.openDatabase,
     required this.claimDevice,
     required this.openPrices,
-    required this.initializeGlass,
-    required this.reportedErrors,
-    this.forcePlain = false,
-    this.glassTimeout = const Duration(seconds: 2),
     this.closeTimeout = const Duration(seconds: 5),
   });
 
-  factory StartupSteps.device({required int Function() reportedErrors}) =>
-      StartupSteps(
-        android: Platform.isAndroid,
-        androidSdk: _androidSdk,
-        preferences: () => SharedPreferencesWithCache.create(
-          cacheOptions: const SharedPreferencesWithCacheOptions(
-            allowList: preferenceKeys,
-          ),
-        ),
-        supportDirectory: getApplicationSupportDirectory,
-        openDatabase: QuoinDatabase.open,
-        claimDevice: (db, support) =>
-            DeviceIdentityDataSource(db, support).claim(),
-        openPrices: PricesDatabase.open,
-        initializeGlass: QuoinGlass.initialize,
-        reportedErrors: reportedErrors,
-        forcePlain: forcePlainBarAtStart,
-      );
+  factory StartupSteps.device() => StartupSteps(
+    android: Platform.isAndroid,
+    androidSdk: _androidSdk,
+    preferences: () => SharedPreferencesWithCache.create(
+      cacheOptions: const SharedPreferencesWithCacheOptions(
+        allowList: preferenceKeys,
+      ),
+    ),
+    supportDirectory: getApplicationSupportDirectory,
+    openDatabase: QuoinDatabase.open,
+    claimDevice: (db, support) => DeviceIdentityDataSource(db, support).claim(),
+    openPrices: PricesDatabase.open,
+  );
 
   final bool android;
   final Future<int?> Function() androidSdk;
@@ -56,10 +46,6 @@ class StartupSteps {
   final QuoinDatabase Function() openDatabase;
   final Future<void> Function(QuoinDatabase, Directory) claimDevice;
   final PricesDatabase Function() openPrices;
-  final Future<void> Function() initializeGlass;
-  final int Function() reportedErrors;
-  final bool forcePlain;
-  final Duration glassTimeout;
   final Duration closeTimeout;
 }
 
@@ -138,9 +124,6 @@ class Startup {
         // The app opens all the same; the next start tries again.
       }
       final prices = steps.openPrices();
-      final shaders =
-          !steps.forcePlain &&
-          canUseShaders(android: steps.android, androidSdk: sdk);
       return StartupReady(
         androidSdk: sdk,
         preferences: prefs,
@@ -150,7 +133,6 @@ class Startup {
         environment: StartupEnvironment(
           android: steps.android,
           androidSdk: sdk,
-          glassReady: shaders && await _initializeGlass(),
         ),
       );
     } on Object catch (error, stack) {
@@ -182,15 +164,5 @@ class Startup {
     } on Object {
       return null;
     }
-  }
-
-  Future<bool> _initializeGlass() async {
-    final before = steps.reportedErrors();
-    try {
-      await steps.initializeGlass().timeout(steps.glassTimeout);
-    } on Object {
-      return false;
-    }
-    return steps.reportedErrors() == before;
   }
 }

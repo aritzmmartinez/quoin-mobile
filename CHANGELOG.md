@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- Tap a category in Home's allocation, on its row or on the bar, to open the portfolio filtered by it.
+
+### Changed
+
+- The bottom bar has a simpler blur, and its labels are easier to read in the light theme.
+- The portfolio's category filter is cleared when you leave the tab.
+
+### Fixed
+
+- Scrolling and changing tabs are much smoother on mid-range phones, and the app opens about two seconds sooner on them.
+- Changing between the light and dark themes no longer stutters.
+- The sample portfolio's names follow the app's language, also if you had already loaded it.
+
 ## [0.2.1] - 2026-12-25
 
 ### Changed
@@ -44,7 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Crypto prices from Kraken, once turned on.
 - Hide amounts, and lock the app.
 
-[Unreleased]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/aritzmmartinez/quoin-mobile/releases/tag/v0.1.0

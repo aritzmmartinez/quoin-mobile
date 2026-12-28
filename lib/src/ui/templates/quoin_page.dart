@@ -75,7 +75,7 @@ class QuoinPage extends StatelessWidget {
     final leading =
         this.leading ?? (canPop ? QuoinCircleButton.back(context) : null);
     final bottom = actions.isEmpty ? MediaQuery.paddingOf(context).bottom : 0.0;
-    return SafeArea(
+    final page = SafeArea(
       bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -209,6 +209,12 @@ class QuoinPage extends StatelessWidget {
           if (actions.isNotEmpty) _Actions(actions: actions),
         ],
       ),
+    );
+    // A Scaffold's Material fades its text style for 200 ms when the theme
+    // changes: old ink on the new background, and every text built again.
+    return DefaultTextStyle(
+      style: Theme.of(context).textTheme.bodyMedium!,
+      child: page,
     );
   }
 

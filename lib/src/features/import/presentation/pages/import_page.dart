@@ -102,7 +102,10 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         ],
         ImportStage.done => [
           FilledButton(
-            onPressed: () => context.go(Routes.portfolio),
+            onPressed: () {
+              ref.read(categoryFilterProvider.notifier).open(null);
+              context.go(Routes.portfolio);
+            },
             child: Text(l10n.importSeePortfolio),
           ),
         ],

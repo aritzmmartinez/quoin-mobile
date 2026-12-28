@@ -34,6 +34,7 @@ class QuoinChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
+        animationDuration: Duration.zero,
         color: selected ? c.accent : Colors.transparent,
         shape: StadiumBorder(
           side: BorderSide(color: selected ? c.accent : c.border),

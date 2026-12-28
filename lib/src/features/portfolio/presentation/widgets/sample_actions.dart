@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quoin/src/core/error/result.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/features/portfolio/presentation/providers/portfolio_providers.dart';
+import 'package:quoin/src/features/portfolio/presentation/widgets/sample_names.dart';
 import 'package:quoin/src/ui/organisms/quoin_toast.dart';
 
 Future<bool> holdsSample(WidgetRef ref) async =>
@@ -15,7 +16,10 @@ Future<bool> holdsSample(WidgetRef ref) async =>
 Future<void> loadSample(BuildContext context, WidgetRef ref) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final load = ref.read(loadSamplePortfolioProvider);
-  final result = await load(ref.read(nowProvider)());
+  final result = await load(
+    ref.read(nowProvider)(),
+    sampleNames(AppLocalizations.of(context)),
+  );
   container.invalidate(ledgerProvider);
   if (result is Err) {
     if (!context.mounted) return;

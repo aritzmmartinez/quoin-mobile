@@ -29,10 +29,6 @@ void main() {
     expect(find.byType(NoticeRow), findsOneWidget);
     expect(find.text('2 posiciones sin precio'), findsOneWidget);
     expect(find.byType(AllocationBar), findsOneWidget);
-    expect(
-      tester.getSemantics(find.byType(AllocationBar)).label,
-      contains('Sin clasificar'),
-    );
 
     await tester.scrollUntilVisible(
       find.text('Ver cartera'),

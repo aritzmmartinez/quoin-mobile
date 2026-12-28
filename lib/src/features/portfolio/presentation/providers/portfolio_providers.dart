@@ -19,6 +19,7 @@ import 'package:quoin/src/features/portfolio/domain/usecases/instrument_chart_of
 import 'package:quoin/src/features/portfolio/domain/usecases/instrument_detail_of.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/load_ledger.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/load_sample_portfolio.dart';
+import 'package:quoin/src/features/portfolio/domain/usecases/localize_sample_names.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/movements_of.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/portfolio_chart_of.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/pull_kraken_prices.dart';
@@ -60,6 +61,9 @@ final loadSamplePortfolioProvider = Provider(
     ref.watch(ensureRatesFromProvider),
   ),
 );
+final localizeSampleNamesProvider = Provider(
+  (ref) => LocalizeSampleNames(ref.watch(portfolioRepositoryProvider)),
+);
 final clearSamplePortfolioProvider = Provider(
   (ref) => ClearSamplePortfolio(ref.watch(portfolioRepositoryProvider)),
 );
@@ -95,6 +99,29 @@ Future<Result<T>> fromLedger<T>(
 final portfolioOverviewProvider = FutureProvider<Result<PortfolioOverview>>(
   (ref) => fromLedger(ref, (l) => overviewOf(l, ref.watch(nowProvider)())),
 );
+
+/// The category Cartera shows, or null for all of them. [reveal] asks Cartera
+/// to bring the category's chip into view: it was not picked there.
+typedef CategoryFilter = ({String? category, bool reveal});
+
+final categoryFilterProvider =
+    NotifierProvider<CategoryFilterController, CategoryFilter>(
+      CategoryFilterController.new,
+    );
+
+class CategoryFilterController extends Notifier<CategoryFilter> {
+  @override
+  CategoryFilter build() => (category: null, reveal: false);
+
+  /// Picked in Cartera itself.
+  void pick(String? category) => state = (category: category, reveal: false);
+
+  /// Set from elsewhere.
+  void open(String? category) {
+    if (category == null && state.category == null) return;
+    state = (category: category, reveal: true);
+  }
+}
 
 final movementsProvider =
     FutureProvider<Result<({String zone, List<Movement> rows})>>(

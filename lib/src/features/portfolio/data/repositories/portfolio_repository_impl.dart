@@ -7,6 +7,7 @@ import 'package:quoin/src/features/portfolio/data/datasources/portfolio_local_da
 import 'package:quoin/src/features/portfolio/data/models/portfolio_rows.dart';
 import 'package:quoin/src/features/portfolio/domain/entities/portfolio_ledger.dart';
 import 'package:quoin/src/features/portfolio/domain/entities/price_series.dart';
+import 'package:quoin/src/features/portfolio/domain/entities/sample_instrument.dart';
 import 'package:quoin/src/features/portfolio/domain/repositories/portfolio_repository.dart';
 
 class PortfolioRepositoryImpl implements PortfolioRepository {
@@ -72,8 +73,12 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }
 
   @override
-  Future<Result<void>> loadSample(DateTime now) =>
-      _write(() => _source.loadSample(now));
+  Future<Result<void>> loadSample(DateTime now, SampleNames names) =>
+      _write(() => _source.loadSample(now, names));
+
+  @override
+  Future<Result<bool>> renameSample(SampleNames names) =>
+      _write(() => _source.renameSample(names));
 
   @override
   Future<Result<void>> clearSample() => _write(_source.clearSample);
@@ -88,10 +93,9 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   @override
   Future<Result<void>> clear() => _write(_source.clear);
 
-  Future<Result<void>> _write(Future<void> Function() body) async {
+  Future<Result<T>> _write<T>(Future<T> Function() body) async {
     try {
-      await body();
-      return const Ok(null);
+      return Ok(await body());
     } on StorageException {
       return const Err(StorageFailure());
     }

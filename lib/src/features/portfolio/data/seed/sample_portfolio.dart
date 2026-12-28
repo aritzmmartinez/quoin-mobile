@@ -5,6 +5,7 @@ import 'package:quoin_core/quoin_core.dart' hide Instrument, PriceSnapshot;
 
 import 'package:quoin/src/features/portfolio/data/database/prices_database.dart';
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
+import 'package:quoin/src/features/portfolio/domain/entities/sample_instrument.dart';
 
 /// The invented portfolio the app offers to try, dated around [now] so its prices
 /// are always recent. Every name and figure is made up; it exists to exercise
@@ -16,26 +17,27 @@ import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
 /// so its dollar position is shown without a value until the series is
 /// fetched, right after it loads.
 class SamplePortfolio {
-  SamplePortfolio(DateTime now)
+  SamplePortfolio(DateTime now, this._names)
     : _now = now.toUtc(),
       _today = calendarDateOf(now, _zone);
 
   final DateTime _now;
   final CalendarDate _today;
+  final SampleNames _names;
   var _seq = 0;
 
   late final instruments = [
-    _instrument(_fund, 'Fondo Global Indexado', 'ETF', 'EQUITY_FUND'),
-    _instrument(_bonds, 'Bonos Euro Gobierno', 'ETF', 'BOND_FUND'),
-    _instrument(_gold, 'Oro Físico ETC', 'COMMODITY', 'COMMODITY'),
-    _instrument(_tech, 'Ejemplo Tecnología Inc.', 'STOCK', 'COMPANY'),
-    _instrument(_coin, 'Moneda Ejemplo', 'CRYPTO', 'CRYPTO'),
-    _instrument(_token, 'Token Ejemplo', 'CRYPTO', 'CRYPTO'),
-    _instrument(_emerging, 'Fondo Emergentes', 'ETF', 'EQUITY_FUND'),
-    _instrument(_property, 'Inmobiliario Europa', 'ETF', null),
-    _instrument(_health, 'Salud Mundial', 'ETF', 'EQUITY_FUND'),
-    _instrument(_industrial, 'Ejemplo Industrial S.A.', 'STOCK', 'COMPANY'),
-    _instrument(_cryptoEtp, 'Cripto Ejemplo ETP Físico', 'ETF', 'CRYPTO'),
+    _instrument(_fund, 'ETF', 'EQUITY_FUND'),
+    _instrument(_bonds, 'ETF', 'BOND_FUND'),
+    _instrument(_gold, 'COMMODITY', 'COMMODITY'),
+    _instrument(_tech, 'STOCK', 'COMPANY'),
+    _instrument(_coin, 'CRYPTO', 'CRYPTO'),
+    _instrument(_token, 'CRYPTO', 'CRYPTO'),
+    _instrument(_emerging, 'ETF', 'EQUITY_FUND'),
+    _instrument(_property, 'ETF', null),
+    _instrument(_health, 'ETF', 'EQUITY_FUND'),
+    _instrument(_industrial, 'STOCK', 'COMPANY'),
+    _instrument(_cryptoEtp, 'ETF', 'CRYPTO'),
   ];
 
   late final entries = [
@@ -93,26 +95,25 @@ class SamplePortfolio {
   ).difference(DateTime.utc(_today.year)).inDays;
 
   static const _zone = 'Europe/Madrid';
-  static const _fund = 'IE00QSAMPLE1';
-  static const _bonds = 'IE00QSAMPLE2';
-  static const _gold = 'XS00QSAMPLE3';
-  static const _tech = 'US00QSAMPLE4';
-  static const _coin = 'QSAMPLECOIN';
-  static const _cryptoEtp = 'GB00QSAMPLE11';
-  static const _token = 'QSAMPLETOKEN';
-  static const _emerging = 'IE00QSAMPLE7';
-  static const _property = 'IE00QSAMPLE8';
-  static const _health = 'IE00QSAMPLE9';
-  static const _industrial = 'ES00QSAMPLE10';
+  static const _fund = SampleInstrument.fund;
+  static const _bonds = SampleInstrument.bonds;
+  static const _gold = SampleInstrument.gold;
+  static const _tech = SampleInstrument.tech;
+  static const _coin = SampleInstrument.coin;
+  static const _cryptoEtp = SampleInstrument.cryptoEtp;
+  static const _token = SampleInstrument.token;
+  static const _emerging = SampleInstrument.emerging;
+  static const _property = SampleInstrument.property;
+  static const _health = SampleInstrument.health;
+  static const _industrial = SampleInstrument.industrial;
 
   InstrumentCompanion _instrument(
-    String id,
-    String name,
+    SampleInstrument instrument,
     String type,
     String? exposureKind,
   ) => InstrumentCompanion.insert(
-    id: id,
-    name: name,
+    id: instrument.id,
+    name: _names(instrument),
     type: type,
     exposureKind: Value(exposureKind),
     createdAt: _now,
@@ -120,7 +121,7 @@ class SamplePortfolio {
 
   LedgerEntryCompanion _trade(
     String type,
-    String instrumentId,
+    SampleInstrument instrument,
     int daysAgo,
     String quantity,
     String grossAmount, {
@@ -143,7 +144,7 @@ class SamplePortfolio {
       id: id,
       ts: ts,
       type: type,
-      instrumentId: Value(instrumentId),
+      instrumentId: Value(instrument.id),
       quantity: Value(quantity),
       price: Value('$price'),
       grossAmount: grossAmount,
@@ -167,14 +168,14 @@ class SamplePortfolio {
   /// arrive in kind (a BUY) and the same value is income (a DIVIDEND), at the
   /// same instant, so their cash adds up to nothing.
   List<LedgerEntryCompanion> _reward(
-    String instrumentId,
+    SampleInstrument instrument,
     int daysAgo,
     String quantity,
     String gross,
   ) {
     final units = _trade(
       'BUY',
-      instrumentId,
+      instrument,
       daysAgo,
       quantity,
       gross,
@@ -186,7 +187,7 @@ class SamplePortfolio {
         id: '${units.id.value}:income',
         ts: units.ts.value,
         type: 'DIVIDEND',
-        instrumentId: Value(instrumentId),
+        instrumentId: Value(instrument.id),
         grossAmount: gross,
         currency: baseCurrency,
         fxSource: const Value('IDENTITY'),
@@ -200,12 +201,12 @@ class SamplePortfolio {
   }
 
   PriceSnapshotCompanion _price(
-    String instrumentId,
+    SampleInstrument instrument,
     String price, {
     String currency = baseCurrency,
   }) => PriceSnapshotCompanion.insert(
-    id: '$sampleMarker-price-$instrumentId',
-    instrumentId: instrumentId,
+    id: '$sampleMarker-price-${instrument.id}',
+    instrumentId: instrument.id,
     price: price,
     currency: currency,
     asOf: DateTime.utc(_today.year, _today.month, _today.day - 1, 16, 30),

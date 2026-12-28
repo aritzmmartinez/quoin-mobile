@@ -52,7 +52,7 @@ void main() {
           ...testOverrides(),
           ...extra,
         ],
-        child: QuoinGlass.wrap(enabled: false, child: const QuoinApp()),
+        child: const QuoinApp(),
       );
 
   Future<void> gate(

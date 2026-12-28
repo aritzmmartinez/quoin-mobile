@@ -37,13 +37,50 @@ class PortfolioPage extends ConsumerStatefulWidget {
 }
 
 class _PortfolioPageState extends ConsumerState<PortfolioPage> {
-  /// The category shown, or null for all of them.
-  String? _category;
   var _order = HoldingOrder.value;
+  final _chips = ScrollController();
+  final _chipKeys = <String?, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(categoryFilterProvider).reveal) _reveal();
+  }
+
+  @override
+  void dispose() {
+    _chips.dispose();
+    super.dispose();
+  }
+
+  void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    final list = PrimaryScrollController.maybeOf(context);
+    if (list != null && list.hasClients && list.offset > 0) {
+      list.jumpTo(0);
+      return _reveal();
+    }
+    final chip =
+        _chipKeys[ref.read(categoryFilterProvider).category]?.currentContext;
+    final box = chip?.findRenderObject();
+    if (chip == null || box is! RenderBox) return;
+    final chips = _chips.position;
+    final fits = box.size.width <= chips.viewportDimension;
+    chips.ensureVisible(box, alignment: fits ? 0.5 : 0);
+    final fold =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).bottom;
+    if (box.localToGlobal(Offset(0, box.size.height)).dy > fold) {
+      list?.position.ensureVisible(box);
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    ref.listen(categoryFilterProvider, (_, filter) {
+      if (filter.reveal) _reveal();
+    });
     return PortfolioView(
       title: l10n.tabPortfolio,
       overview: ref.watch(portfolioOverviewProvider),
@@ -77,7 +114,9 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
     final summary = overview.summary;
 
     final categories = {for (final h in overview.holdings) h.category};
-    final category = categories.contains(_category) ? _category : null;
+    final filter = ref.watch(categoryFilterProvider).category;
+    final category = categories.contains(filter) ? filter : null;
+    final pick = ref.read(categoryFilterProvider.notifier).pick;
     final shown = sortHoldings([
       for (final h in overview.holdings)
         if (category == null || h.category == category) h,
@@ -144,23 +183,26 @@ class _PortfolioPageState extends ConsumerState<PortfolioPage> {
       ],
       const SizedBox(height: QuoinSpace.gutter),
       SingleChildScrollView(
+        controller: _chips,
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
         child: Row(
           spacing: QuoinSpace.s,
           children: [
             QuoinChip.text(
+              key: _chipKeys[null] ??= GlobalKey(),
               label: l10n.portfolioAll,
               count: overview.holdings.length,
               selected: category == null,
-              onTap: () => setState(() => _category = null),
+              onTap: () => pick(null),
             ),
             for (final key in categories)
               QuoinChip.text(
+                key: _chipKeys[key] ??= GlobalKey(),
                 label: categoryLabel(l10n, key),
                 count: overview.holdings.where((h) => h.category == key).length,
                 selected: key == category,
-                onTap: () => setState(() => _category = key),
+                onTap: () => pick(key),
               ),
           ],
         ),

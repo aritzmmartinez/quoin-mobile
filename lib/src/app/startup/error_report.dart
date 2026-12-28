@@ -78,14 +78,10 @@ class ErrorLog {
 
   final int capacity;
   final _entries = Queue<ErrorFacts>();
-  var _count = 0;
-
-  int get count => _count;
 
   List<ErrorFacts> get entries => List.unmodifiable(_entries);
 
   void record(String source, Object error, StackTrace? stack) {
-    _count += 1;
     _entries.addLast(ErrorFacts.of(source, error, stack));
     while (_entries.length > capacity) {
       _entries.removeFirst();

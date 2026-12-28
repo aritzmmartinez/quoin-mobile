@@ -18,7 +18,7 @@ MappedBatch sampleImport() => planIngest(
 
 void main() {
   test('everything the sample portfolio invents carries the marker', () {
-    final sample = SamplePortfolio(testNow);
+    final sample = SamplePortfolio(testNow, spanishSampleNames);
 
     expect(sample.instruments, isNotEmpty);
     for (final i in sample.instruments) {
