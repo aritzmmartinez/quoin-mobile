@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Scrolling and changing tabs are much smoother on mid-range phones, and the app opens about two seconds sooner on them.
 - Changing between the light and dark themes no longer stutters: the app and the status bar change in a single step.
+- The sample portfolio's names follow the app's language, also when it was already loaded and when the language changes.
 
 ## [0.2.1] - 2026-12-25
 

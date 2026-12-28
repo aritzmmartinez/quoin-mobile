@@ -7,6 +7,7 @@ import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/core/l10n/gen/app_localizations.dart';
 import 'package:quoin/src/core/l10n/quoin_format.dart';
 import 'package:quoin/src/core/theme/quoin_theme.dart';
+import 'package:quoin/src/features/portfolio/presentation/widgets/sample_names.dart';
 import 'package:quoin/src/features/settings/presentation/providers/privacy_providers.dart';
 import 'package:quoin/src/features/settings/presentation/providers/settings_providers.dart';
 
@@ -37,7 +38,7 @@ class QuoinApp extends ConsumerWidget {
         value: quoinOverlayStyle(Theme.of(context).brightness),
         child: AmountsHidden(
           hidden: ref.watch(amountsHiddenProvider),
-          child: AppLockGate(child: child!),
+          child: SampleNamesInLanguage(child: AppLockGate(child: child!)),
         ),
       ),
     );

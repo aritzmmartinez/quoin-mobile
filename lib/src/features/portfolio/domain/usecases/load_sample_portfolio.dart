@@ -1,6 +1,7 @@
 import 'package:quoin_core/quoin_core.dart';
 
 import 'package:quoin/src/core/error/result.dart';
+import 'package:quoin/src/features/portfolio/domain/entities/sample_instrument.dart';
 import 'package:quoin/src/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:quoin/src/features/sync/domain/usecases/run_effects.dart';
 
@@ -10,7 +11,8 @@ class LoadSamplePortfolio {
   final PortfolioRepository _repository;
   final EnsureRatesFrom _ensureRates;
 
-  Future<Result<void>> call(DateTime now) => _repository.loadSample(now);
+  Future<Result<void>> call(DateTime now, SampleNames names) =>
+      _repository.loadSample(now, names);
 
   /// Brings the ECB rates that value the sample's position in dollars.
   Future<void> rates() async {

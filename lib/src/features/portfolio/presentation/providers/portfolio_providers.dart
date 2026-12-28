@@ -19,6 +19,7 @@ import 'package:quoin/src/features/portfolio/domain/usecases/instrument_chart_of
 import 'package:quoin/src/features/portfolio/domain/usecases/instrument_detail_of.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/load_ledger.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/load_sample_portfolio.dart';
+import 'package:quoin/src/features/portfolio/domain/usecases/localize_sample_names.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/movements_of.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/portfolio_chart_of.dart';
 import 'package:quoin/src/features/portfolio/domain/usecases/pull_kraken_prices.dart';
@@ -59,6 +60,9 @@ final loadSamplePortfolioProvider = Provider(
     ref.watch(portfolioRepositoryProvider),
     ref.watch(ensureRatesFromProvider),
   ),
+);
+final localizeSampleNamesProvider = Provider(
+  (ref) => LocalizeSampleNames(ref.watch(portfolioRepositoryProvider)),
 );
 final clearSamplePortfolioProvider = Provider(
   (ref) => ClearSamplePortfolio(ref.watch(portfolioRepositoryProvider)),

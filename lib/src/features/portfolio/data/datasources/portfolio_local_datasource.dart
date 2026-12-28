@@ -6,6 +6,7 @@ import 'package:quoin/src/core/error/exceptions.dart';
 import 'package:quoin/src/features/portfolio/data/database/prices_database.dart';
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
 import 'package:quoin/src/features/portfolio/data/seed/sample_portfolio.dart';
+import 'package:quoin/src/features/portfolio/domain/entities/sample_instrument.dart';
 
 final quoinDatabaseProvider = Provider<QuoinDatabase>(
   (ref) => throw UnimplementedError('quoinDatabaseProvider not overridden'),
@@ -71,8 +72,8 @@ class PortfolioLocalDataSource {
 
   /// Refuses a ledger that holds anything: a sync may have filled it after
   /// the empty screen was drawn.
-  Future<void> loadSample(DateTime now) => _guard(() async {
-    final sample = SamplePortfolio(now);
+  Future<void> loadSample(DateTime now, SampleNames names) => _guard(() async {
+    final sample = SamplePortfolio(now, names);
     await _db.transaction(() async {
       final held = await (_db.select(_db.ledgerEntry)..limit(1)).get();
       if (held.isNotEmpty) {
@@ -93,9 +94,21 @@ class PortfolioLocalDataSource {
     );
   });
 
-  /// Deletes every trace of the sample and nothing else. It leaves no
-  /// tombstones, as nothing of it ever synced, and keeps the device's clock:
-  /// a mark already issued must never be issued again.
+  Future<bool> renameSample(SampleNames names) => _guard(
+    () => _db.transaction(() async {
+      var renamed = 0;
+      for (final instrument in SampleInstrument.values) {
+        final name = names(instrument);
+        renamed +=
+            await (_db.update(_db.instrument)..where(
+                  (i) => i.id.equals(instrument.id) & i.name.equals(name).not(),
+                ))
+                .write(InstrumentCompanion(name: Value(name)));
+      }
+      return renamed > 0;
+    }),
+  );
+
   Future<void> clearSample() => _guard(() async {
     await _db.transaction(() async {
       final planned = await (_db.select(
