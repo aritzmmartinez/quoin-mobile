@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:quoin/src/app/app.dart';
 import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/qr_scanner_view.dart';
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart'
@@ -95,6 +96,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  bool syncing(WidgetTester tester) {
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(QuoinApp)),
+    );
+    final status = container.read(syncControllerProvider);
+    return status.running || status.finishing;
+  }
+
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 200; i++) {
       await tester.runAsync(
@@ -102,6 +111,7 @@ void main() {
       );
       await tester.pump();
       if (i > 5 &&
+          !syncing(tester) &&
           find.byType(CircularProgressIndicator).evaluate().isEmpty &&
           find.textContaining('Actualizando precios').evaluate().isEmpty) {
         break;
@@ -524,7 +534,6 @@ void main() {
     expect(find.text('Buscando en la red…'), findsOneWidget);
 
     gate.complete();
-    await settle(tester);
     await settle(tester);
     expect(find.text('Buscando en la red…'), findsNothing);
     expect(find.text('Tu PC no está en esta red'), findsNothing);
