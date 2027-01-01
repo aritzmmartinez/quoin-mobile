@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:quoin/src/app/app.dart';
 import 'package:quoin/src/app/router.dart';
 import 'package:quoin/src/features/sync/presentation/widgets/qr_scanner_view.dart';
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart'
@@ -95,6 +96,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  bool syncing(WidgetTester tester) {
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(QuoinApp)),
+    );
+    final status = container.read(syncControllerProvider);
+    return status.running || status.finishing;
+  }
+
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 200; i++) {
       await tester.runAsync(
@@ -102,6 +111,7 @@ void main() {
       );
       await tester.pump();
       if (i > 5 &&
+          !syncing(tester) &&
           find.byType(CircularProgressIndicator).evaluate().isEmpty &&
           find.textContaining('Actualizando precios').evaluate().isEmpty) {
         break;
@@ -525,9 +535,70 @@ void main() {
 
     gate.complete();
     await settle(tester);
-    await settle(tester);
     expect(find.text('Buscando en la red…'), findsNothing);
     expect(find.text('Tu PC no está en esta red'), findsNothing);
     expect(find.textContaining("Última:"), findsOneWidget);
   });
+
+  for (final (name, host) in [
+    ('the search finds', '192.168.1.40'),
+    ('answers where it was', '192.168.1.20'),
+  ]) {
+    testWidgets('a PC that $name shows its sync on the row, not that it is '
+        'missing', (tester) async {
+      fakeQr = jsonEncode({
+        'v': 1,
+        'host': '192.168.1.20',
+        'port': 3443,
+        'sha256': 'ab' * 32,
+        'token': FakePc.qrToken,
+        'name': 'Test PC',
+      });
+      String? answersAt = '192.168.1.20';
+      final offline = MockClient(
+        (_) async => throw const SocketException('No route to host'),
+      );
+      await open(
+        tester,
+        clientFor: (e) => e.host == answersAt ? pc.client : offline,
+        finder: PcFinderDataSource(
+          localIps: () async => const ['192.168.1.50'],
+          probe: (host, port, pins, stop) async => host == answersAt
+              ? (sha256: 'ab' * 32, versions: const [syncSchemaVersion])
+              : null,
+        ),
+      );
+      await pairFromSettings(tester);
+      await tester.tap(find.text('Sincronizar'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Atrás'));
+      await settle(tester);
+
+      answersAt = null;
+      await tapVisible(tester, find.text('Sincronizar ahora'));
+      await tester.tap(find.byTooltip('Atrás'));
+      await settle(tester);
+      expect(find.text('Tu PC no está en esta red'), findsOneWidget);
+
+      answersAt = host;
+      final held = Completer<void>();
+      pc.holdSync = held.future;
+      await openRow(tester, 'Test PC');
+      await openRow(tester, 'Buscar en la red');
+      final row = find.text('Sincronizando con Test PC…');
+      for (var i = 0; i < 100 && row.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(row, findsOneWidget);
+      expect(find.text('Tu PC no está en esta red'), findsNothing);
+
+      held.complete();
+      await settle(tester);
+      expect(row, findsNothing);
+      expect(find.textContaining('Última: '), findsOneWidget);
+    });
+  }
 }

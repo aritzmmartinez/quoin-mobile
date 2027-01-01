@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ffi' show Abi;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,11 +20,17 @@ import 'package:quoin/src/ui/atoms/quoin_mark.dart';
 import 'package:quoin/src/ui/molecules/empty_state.dart';
 import 'package:quoin/src/ui/organisms/quoin_toast.dart';
 
-Future<String?> _packageVersion() async {
+typedef InstalledPackage = ({String? version, String? installer});
+
+Future<InstalledPackage> _installedPackage() async {
   try {
-    return (await PackageInfo.fromPlatform()).version;
+    final info = await PackageInfo.fromPlatform();
+    return (
+      version: info.version,
+      installer: installerLabel(info.installerStore),
+    );
   } on Object {
-    return null;
+    return (version: null, installer: null);
   }
 }
 
@@ -40,7 +47,7 @@ class StartupGate extends StatefulWidget {
     required this.log,
     required this.app,
     required this.showFirstFrame,
-    this.version = _packageVersion,
+    this.package = _installedPackage,
     this.slowAfter = const Duration(seconds: 3),
   });
 
@@ -48,7 +55,7 @@ class StartupGate extends StatefulWidget {
   final ErrorLog log;
   final Widget Function(StartupReady ready) app;
   final VoidCallback showFirstFrame;
-  final Future<String?> Function() version;
+  final Future<InstalledPackage> Function() package;
   final Duration slowAfter;
 
   @override
@@ -126,16 +133,16 @@ class _StartupGateState extends State<StartupGate> {
     await _start();
   }
 
-  String? _version;
-
   Future<void> _copy(StartupFailed failed) async {
-    _version ??= await widget.version();
+    final package = await widget.package();
     await Clipboard.setData(
       ClipboardData(
         text: startupReport(
           failure: ErrorFacts.of(failed.stage.name, failed.error, failed.stack),
-          version: _version,
+          version: package.version,
           androidSdk: failed.androidSdk,
+          abi: '${Abi.current()}',
+          installer: package.installer,
           recent: widget.log.entries,
         ),
       ),

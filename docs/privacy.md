@@ -11,8 +11,10 @@ user put there; the third only once the user turns it on.
 
 If the app cannot start, «Copy details» on its error page puts a short
 technical report on the clipboard, only when the user taps it: the start-up
-step, the error's type and code, the app and Android versions, and the stack
-with local paths removed; never the error's text or any portfolio data.
+step, the error's type and code, why a native library did not load (one of a
+fixed list of reasons), the app and Android versions, the processor type the
+app runs as, whether Google Play installed it or not, and the stack with local
+paths removed; never the error's text or any portfolio data.
 Errors are otherwise kept in memory while the app runs, never written or sent.
 
 ## The European Central Bank

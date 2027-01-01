@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ffi' show Abi;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -66,7 +67,7 @@ void main() {
         log: ErrorLog(),
         app: (ready) => app(ready, extra),
         showFirstFrame: () => frames += 1,
-        version: () async => '9.9.9',
+        package: () async => (version: '9.9.9', installer: 'play'),
       ),
     );
     await tester.pump();
@@ -254,6 +255,8 @@ void main() {
     await tester.pump();
     expect(copied, contains('version: 9.9.9'));
     expect(copied, contains('android_api: 31'));
+    expect(copied, contains('abi: ${Abi.current()}'));
+    expect(copied, contains('installer: play'));
     expect(copied, contains('stage: database'));
     expect(copied, contains('type: StateError'));
     expect(copied, isNot(contains('1234.56')));

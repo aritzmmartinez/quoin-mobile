@@ -58,6 +58,8 @@ void main() {
         failure: facts,
         version: '0.2.0',
         androidSdk: 31,
+        abi: 'android_arm64',
+        installer: 'play',
       );
       expect(report, isNot(contains('1234.56')));
       expect(report, isNot(contains('Trade')));
@@ -80,6 +82,8 @@ void main() {
         failure: facts,
         version: null,
         androidSdk: null,
+        abi: 'android_arm64',
+        installer: null,
       );
       expect(report, isNot(contains('1234.56')));
       expect(report, isNot(contains('UNIQUE')));
@@ -94,7 +98,13 @@ void main() {
       final facts = ErrorFacts.of('storage', error, null);
       expect(facts.code, 'os 28');
       expect(
-        startupReport(failure: facts, version: null, androidSdk: null),
+        startupReport(
+          failure: facts,
+          version: null,
+          androidSdk: null,
+          abi: 'android_arm64',
+          installer: null,
+        ),
         isNot(contains('quoin.sqlite')),
       );
     });
@@ -111,11 +121,86 @@ void main() {
     });
   });
 
+  group('a native library that does not load', () {
+    const asset = 'package:sqlite3/src/ffi/libsqlite3.g.dart';
+    const apk =
+        '/data/app/~~Zm9v==/dev.aritzmmartinez.quoin-YmFy==/'
+        'split_config.arm64_v8a.apk!/lib/arm64-v8a/libsqlite3.so';
+    String resolving(String detail) =>
+        "Couldn't resolve native function 'sqlite3_initialize' in '$asset' : "
+        '$detail.\n';
+    String loading(String detail) => resolving(
+      "Failed to load dynamic library 'libsqlite3.so': Failed to load dynamic "
+      "library 'libsqlite3.so': dlopen failed: $detail",
+    );
+    final cases = {
+      loading('library "libsqlite3.so" not found'): 'library_not_found',
+      loading(
+        'library "libm.so" not found: needed by $apk in namespace clns-4',
+      ): 'library_not_found',
+      loading('couldn\'t map "$apk" segment 1: Permission denied'):
+          'map_failed',
+      loading('couldn\'t reserve 1736704 bytes of address space for "$apk"'):
+          'map_failed',
+      loading('"$apk" phdr mmap failed: Out of memory'): 'map_failed',
+      loading('cannot locate symbol "log2" referenced by "$apk"...'):
+          'symbol_not_found',
+      resolving(
+        "Failed to lookup symbol 'sqlite3_initialize': undefined symbol: "
+        'sqlite3_initialize',
+      ): 'symbol_not_found',
+      resolving(
+        "No asset with id '$asset' found. No available native assets. "
+        'Attempted to fallback to process lookup. undefined symbol: '
+        'sqlite3_initialize',
+      ): 'no_asset',
+      resolving(
+        "Native asset '$asset' is unavailable. No available native assets.",
+      ): 'no_asset',
+      loading('"$apk" is 32-bit instead of 64-bit'): 'other',
+      _secret: 'other',
+    };
+    for (final MapEntry(key: message, value: reason) in cases.entries) {
+      test('$reason, without the message or its paths: $message', () {
+        final report = startupReport(
+          failure: ErrorFacts.of('database', ArgumentError(message), _stack),
+          version: '0.3.0',
+          androidSdk: 34,
+          abi: 'android_arm64',
+          installer: 'play',
+        );
+        expect(report, contains('\nreason: $reason\n'));
+        for (final part in [
+          '/data/',
+          'split_config',
+          'libsqlite3',
+          'dlopen',
+          'sqlite3_initialize',
+          'Trade',
+        ]) {
+          expect(report, isNot(contains(part)));
+        }
+      });
+    }
+
+    test('any other kind of error has no reason', () {
+      expect(ErrorFacts.of('x', StateError(_secret), null).reason, isNull);
+    });
+  });
+
+  test('the installer is Play or other, never its package name', () {
+    expect(installerLabel('com.android.vending'), 'play');
+    expect(installerLabel('com.example.store'), 'other');
+    expect(installerLabel(null), 'other');
+  });
+
   test('the report lists only its closed fields', () {
     final report = startupReport(
       failure: ErrorFacts.of('preferences', StateError(_secret), _stack),
       version: '0.2.0',
       androidSdk: 31,
+      abi: 'android_arm64',
+      installer: 'play',
       recent: [ErrorFacts.of('flutter', ArgumentError(_secret), null)],
     );
     final keys = {
@@ -125,13 +210,18 @@ void main() {
     expect(keys, {
       'version:',
       'android_api:',
+      'abi:',
+      'installer:',
       'stage:',
       'type:',
       'code:',
+      'reason:',
       'stack:',
     });
     expect(report, contains('version: 0.2.0'));
     expect(report, contains('android_api: 31'));
+    expect(report, contains('abi: android_arm64'));
+    expect(report, contains('installer: play'));
     expect(report, contains('stage: preferences'));
     expect(report, contains('stage: flutter'));
     expect(report, isNot(contains('1234.56')));

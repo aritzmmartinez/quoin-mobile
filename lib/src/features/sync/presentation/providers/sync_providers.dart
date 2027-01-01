@@ -89,6 +89,7 @@ final class SyncStatus {
     this.finishing = false,
     this.followUp,
     this.searching = const {},
+    this.answered = const {},
   });
 
   final bool running;
@@ -97,8 +98,8 @@ final class SyncStatus {
   final bool synced;
   final bool finishing;
   final SyncFollowUp? followUp;
-
   final Set<String> searching;
+  final Set<String> answered;
   bool get failed => failures.isNotEmpty && !synced;
 
   SyncStatus copy({
@@ -106,6 +107,7 @@ final class SyncStatus {
     bool? finishing,
     SyncFollowUp? followUp,
     Set<String>? searching,
+    Set<String>? answered,
   }) => SyncStatus(
     running: running ?? this.running,
     failure: failure,
@@ -114,6 +116,7 @@ final class SyncStatus {
     finishing: finishing ?? this.finishing,
     followUp: followUp ?? this.followUp,
     searching: searching ?? this.searching,
+    answered: answered ?? this.answered,
   );
 }
 
@@ -178,6 +181,9 @@ class SyncController extends Notifier<SyncStatus> {
           debugPrint('QuoinSync: searching for ${sha256s.length} PC(s)');
         }
         if (ref.mounted) state = state.copy(searching: sha256s);
+      },
+      onAnswered: (sha256s) {
+        if (ref.mounted) state = state.copy(answered: sha256s);
       },
     );
     if (!ref.mounted) return result;
