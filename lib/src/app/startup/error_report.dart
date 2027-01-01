@@ -19,6 +19,7 @@ class ErrorFacts {
     required this.source,
     required this.type,
     required this.code,
+    this.reason,
     required this.stack,
   });
 
@@ -30,6 +31,9 @@ class ErrorFacts {
           ? '${error.runtimeType}'
           : '${error.runtimeType}(${cause.runtimeType})',
       code: _code(cause),
+      reason: cause is ArgumentError
+          ? NativeLoadReason.of('${cause.message}')
+          : null,
       stack: cleanStack(stack),
     );
   }
@@ -37,8 +41,43 @@ class ErrorFacts {
   final String source;
   final String type;
   final String? code;
+  final NativeLoadReason? reason;
   final List<String> stack;
 }
+
+enum NativeLoadReason {
+  noAsset('no_asset'),
+  libraryNotFound('library_not_found'),
+  symbolNotFound('symbol_not_found'),
+  mapFailed('map_failed'),
+  other('other');
+
+  const NativeLoadReason(this.label);
+
+  factory NativeLoadReason.of(String message) {
+    // First: this message ends with the failed symbol lookup it fell back to.
+    if (_noAsset.hasMatch(message)) return noAsset;
+    if (_libraryNotFound.hasMatch(message)) return libraryNotFound;
+    if (_mapFailed.hasMatch(message)) return mapFailed;
+    if (_symbolNotFound.hasMatch(message)) return symbolNotFound;
+    return other;
+  }
+
+  final String label;
+}
+
+// The wording of the Dart VM, Flutter's engine and Android's linker.
+final _noAsset = RegExp(
+  "No asset with id '|Native asset '[^']*' (?:is unavailable|has an empty "
+  'mapping|has invalid mapping)',
+);
+final _libraryNotFound = RegExp('library "[^"]*" not found');
+final _mapFailed = RegExp("couldn't (?:map|reserve|zero fill) |mmap failed: ");
+final _symbolNotFound = RegExp('undefined symbol: |cannot locate symbol "');
+
+/// `play` or `other`, never the installer's package name.
+String installerLabel(String? store) =>
+    store == 'com.android.vending' ? 'play' : 'other';
 
 Object _cause(Object error) => switch (error) {
   DriftRemoteException(:final remoteCause) => _cause(remoteCause),
@@ -105,17 +144,22 @@ String startupReport({
   required ErrorFacts failure,
   required String? version,
   required int? androidSdk,
+  required String abi,
+  required String? installer,
   List<ErrorFacts> recent = const [],
 }) {
   final out = StringBuffer()
     ..writeln('Quoin start-up report')
     ..writeln('version: ${version ?? '-'}')
-    ..writeln('android_api: ${androidSdk ?? '-'}');
+    ..writeln('android_api: ${androidSdk ?? '-'}')
+    ..writeln('abi: $abi')
+    ..writeln('installer: ${installer ?? '-'}');
   void facts(ErrorFacts f) {
     out
       ..writeln('stage: ${f.source}')
       ..writeln('type: ${f.type}')
       ..writeln('code: ${f.code ?? '-'}')
+      ..writeln('reason: ${f.reason?.label ?? '-'}')
       ..writeln('stack:');
     for (final frame in f.stack) {
       out.writeln('  $frame');

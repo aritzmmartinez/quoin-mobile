@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- «Copy details» on the start-up error page also says what kind of processor the app runs as, whether Google Play installed it, and why a system library did not load, chosen from a fixed list. It still never carries the error's text or any path.
+
+### Fixed
+
+- Try again on the start-up error page really tries again when the data could not be opened at all. It used to ask straight away to close and reopen the app.
+- A switch that is off is easy to see in both themes, and looks different from one that cannot be used.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

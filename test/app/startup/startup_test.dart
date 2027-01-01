@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:quoin/src/app/startup/startup.dart';
@@ -10,6 +11,7 @@ import 'package:quoin/src/core/error/exceptions.dart';
 import 'package:quoin/src/features/portfolio/data/database/prices_database.dart';
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.dart';
 import 'package:quoin/src/features/settings/data/datasources/settings_local_datasource.dart';
+import 'package:quoin/src/features/sync/data/datasources/device_identity_datasource.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -66,6 +68,51 @@ StartupSteps fakeSteps({
   openPrices: openPrices ?? memoryPrices,
   closeTimeout: const Duration(milliseconds: 100),
 );
+
+Future<void> droppingLooseErrors(Future<void> Function() body) {
+  final done = Completer<void>();
+  runZonedGuarded(() async {
+    try {
+      await body();
+      done.complete();
+    } on Object catch (error, stack) {
+      done.completeError(error, stack);
+    }
+  }, (_, _) {});
+  return done.future;
+}
+
+class _RealDatabase {
+  _RealDatabase() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    final messenger = binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(_channel, (_) async => fails ? 0 : _dir.path);
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(_channel, null);
+      _dir.deleteSync(recursive: true);
+    });
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  }
+
+  static const _channel = MethodChannel('plugins.flutter.io/path_provider');
+  final _dir = Directory.systemTemp.createTempSync('quoin-open-');
+
+  var fails = true;
+  var opened = 0;
+
+  File get file => File('${_dir.path}/quoin.sqlite');
+
+  late final startup = Startup(
+    fakeSteps(
+      supportDirectory: () async => _dir,
+      openDatabase: () {
+        opened += 1;
+        return QuoinDatabase.open();
+      },
+      claimDevice: (db, dir) => DeviceIdentityDataSource(db, dir).claim(),
+    ),
+  );
+}
 
 void main() {
   test('every step passing hands over what the app needs', () async {
@@ -179,6 +226,40 @@ void main() {
       expect(await startup.release(), isTrue);
     });
 
+    test('a database that never opened is not a failed close: the next run '
+        'opens it', () async {
+      final real = _RealDatabase();
+      await droppingLooseErrors(() async {
+        expect(await real.startup.run(), isA<StartupFailed>());
+        expect(real.file.existsSync(), isFalse);
+        expect(await real.startup.release(), isTrue);
+
+        real.fails = false;
+        final ready = await real.startup.run() as StartupReady;
+        expect(real.opened, 2);
+        expect(real.file.existsSync(), isTrue);
+        expect(
+          await ready.database.select(ready.database.syncDevice).get(),
+          hasLength(1),
+        );
+        await ready.database.close();
+        await ready.prices.close();
+      });
+    });
+
+    test('a database that fails to open twice can be tried again', () async {
+      final real = _RealDatabase();
+      await droppingLooseErrors(() async {
+        for (var attempt = 1; attempt <= 2; attempt++) {
+          final result = await real.startup.run();
+          expect((result as StartupFailed).stage, StartupStage.database);
+          expect(result.error, isA<TypeError>());
+          expect(real.opened, attempt, reason: 'one try per run');
+          expect(await real.startup.release(), isTrue);
+        }
+      });
+    });
+
     test('says no when closing throws', () async {
       final db = FakeDatabase(onClose: () async => throw StateError('busy'));
       final startup = Startup(
@@ -191,15 +272,19 @@ void main() {
       expect(await startup.release(), isFalse);
     });
 
-    test('says no when closing does not finish in time', () async {
+    test('says no when an open database does not close in time', () async {
       final db = FakeDatabase(onClose: () => Completer<void>().future);
       final startup = Startup(
         fakeSteps(
           openDatabase: () => db,
-          claimDevice: (_, _) async => throw StateError('x'),
+          claimDevice: (db, _) async {
+            expect(await db.select(db.syncDevice).get(), hasLength(1));
+            throw StateError('x');
+          },
         ),
       );
-      await startup.run();
+      final failed = await startup.run() as StartupFailed;
+      expect(failed.error, isA<StateError>(), reason: 'it did open');
       expect(await startup.release(), isFalse);
     });
   });
