@@ -94,6 +94,22 @@ ThemeData _build(QuoinColors c, Brightness brightness) {
       secondaryLabelStyle: TextStyle(color: c.onAccent),
       showCheckmark: false,
     ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => switch (states) {
+          _ when states.contains(WidgetState.selected) => null,
+          _ when states.contains(WidgetState.disabled) => c.faint,
+          _ => c.muted,
+        },
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => switch (states) {
+          _ when states.contains(WidgetState.selected) => null,
+          _ when states.contains(WidgetState.disabled) => c.border,
+          _ => c.muted,
+        },
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.surface,

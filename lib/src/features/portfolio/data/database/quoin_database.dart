@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:quoin_core/quoin_core.dart' show tick, uuidV4;
 
 import 'package:quoin/src/features/portfolio/data/database/quoin_database.steps.dart';
@@ -8,9 +9,33 @@ part 'quoin_database.g.dart';
 
 @DriftDatabase(include: {'schema.drift'})
 class QuoinDatabase extends _$QuoinDatabase {
-  QuoinDatabase(super.executor);
+  QuoinDatabase(super.executor) : _start = null;
 
-  QuoinDatabase.open() : super(driftDatabase(name: 'quoin'));
+  QuoinDatabase._open(_ConnectionStart start)
+    : _start = start,
+      super(
+        driftDatabase(
+          name: 'quoin',
+          native: DriftNativeOptions(databaseDirectory: start.directory),
+        ),
+      );
+
+  factory QuoinDatabase.open() => QuoinDatabase._open(_ConnectionStart());
+
+  final _ConnectionStart? _start;
+
+  /// drift's close throws the error of an opening that failed. When it failed
+  /// before drift started its isolate there is no connection to close, so that
+  /// is not a failed close and another may be opened. From then on the isolate
+  /// may be alive, and the error stands.
+  @override
+  Future<void> close() async {
+    try {
+      await super.close();
+    } on Object {
+      if (_start?.reached ?? true) rethrow;
+    }
+  }
 
   @override
   int get schemaVersion => 5;
@@ -102,4 +127,16 @@ class QuoinDatabase extends _$QuoinDatabase {
     'INSERT INTO "SyncDevice" ("id", "deviceId") VALUES (1, ?)',
     [uuidV4()],
   );
+}
+
+/// Whether opening got as far as starting drift's isolate: drift asks for the
+/// directory (its default one here) after loading SQLite, right before that.
+class _ConnectionStart {
+  var reached = false;
+
+  Future<Object> directory() async {
+    final directory = await getApplicationDocumentsDirectory();
+    reached = true;
+    return directory;
+  }
 }
