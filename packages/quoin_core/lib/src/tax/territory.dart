@@ -261,6 +261,43 @@ const _basqueCoefficients2026 = <int, String>{
   2026: '1.000',
 };
 
+const _basqueCoefficients2027 = <int, String>{
+  1994: '2.123',
+  1995: '2.255',
+  1996: '2.172',
+  1997: '2.123',
+  1998: '2.076',
+  1999: '2.019',
+  2000: '1.951',
+  2001: '1.878',
+  2002: '1.812',
+  2003: '1.762',
+  2004: '1.710',
+  2005: '1.656',
+  2006: '1.601',
+  2007: '1.557',
+  2008: '1.496',
+  2009: '1.492',
+  2010: '1.467',
+  2011: '1.423',
+  2012: '1.391',
+  2013: '1.369',
+  2014: '1.367',
+  2015: '1.367',
+  2016: '1.367',
+  2017: '1.340',
+  2018: '1.319',
+  2019: '1.306',
+  2020: '1.306',
+  2021: '1.267',
+  2022: '1.173',
+  2023: '1.132',
+  2024: '1.098',
+  2025: '1.066',
+  2026: '1.031',
+  2027: '1.000',
+};
+
 const _basqueScaleUntil2025 = [
   TaxBracket('0', '2500', '0.20'),
   TaxBracket('2500', '10000', '0.21'),
@@ -381,6 +418,11 @@ const _bizkaia = TerritoryRules(
       source: 'DF 115/2025 de Bizkaia, art. 1 (BOB n.º 239, 15/12/2025)',
       coefficients: _basqueCoefficients2026,
     ),
+    AcquisitionCoefficientTable(
+      saleYear: 2027,
+      source: 'DF 102/2026 de Bizkaia, art. 1 (BOB n.º 239, 14/12/2026)',
+      coefficients: _basqueCoefficients2027,
+    ),
   ],
 );
 
@@ -469,6 +511,11 @@ const _gipuzkoa = TerritoryRules(
       source: 'DF 27/2025 de Gipuzkoa, DA 1.ª (BOG n.º 249, 30/12/2025)',
       coefficients: _basqueCoefficients2026,
     ),
+    AcquisitionCoefficientTable(
+      saleYear: 2027,
+      source: 'DF 27/2026 de Gipuzkoa, DA 1.ª (BOG n.º 249, 31/12/2026)',
+      coefficients: _basqueCoefficients2027,
+    ),
   ],
 );
 
@@ -556,6 +603,11 @@ const _alava = TerritoryRules(
       saleYear: 2026,
       source: 'DF 41/2025 de Álava, art. 1 (BOTHA n.º 146, 26/12/2025)',
       coefficients: _basqueCoefficients2026,
+    ),
+    AcquisitionCoefficientTable(
+      saleYear: 2027,
+      source: 'DF 51/2026 de Álava, art. 1 (BOTHA n.º 151, 30/12/2026)',
+      coefficients: _basqueCoefficients2027,
     ),
   ],
 );

@@ -198,6 +198,43 @@ const _sales2026 = [
   '1.000',
 ];
 
+const _sales2027 = [
+  '2.123',
+  '2.255',
+  '2.172',
+  '2.123',
+  '2.076',
+  '2.019',
+  '1.951',
+  '1.878',
+  '1.812',
+  '1.762',
+  '1.710',
+  '1.656',
+  '1.601',
+  '1.557',
+  '1.496',
+  '1.492',
+  '1.467',
+  '1.423',
+  '1.391',
+  '1.369',
+  '1.367',
+  '1.367',
+  '1.367',
+  '1.340',
+  '1.319',
+  '1.306',
+  '1.306',
+  '1.267',
+  '1.173',
+  '1.132',
+  '1.098',
+  '1.066',
+  '1.031',
+  '1.000',
+];
+
 Map<int, String> _byYear(List<String> column) =>
     {for (var i = 0; i < column.length; i++) 1994 + i: column[i]};
 
@@ -382,8 +419,8 @@ void main() {
 
   group('coefficients', () {
     test(
-        'each Basque territory carries the 2025 and 2026 tables, with its '
-        'own decree', () {
+        'each Basque territory carries the tables for sales from 2021 to '
+        '2027, with its own decree', () {
       final sources = {
         Territory.bizkaia: [
           'DF 108/2020 de Bizkaia, art. 1 (BOB 18/12/2020)',
@@ -392,6 +429,7 @@ void main() {
           'DF 178/2023 de Bizkaia, art. 1 (BOB n.º 232, 4/12/2023)',
           'DF 125/2024 de Bizkaia, art. 1 (BOB n.º 241, 16/12/2024)',
           'DF 115/2025 de Bizkaia, art. 1 (BOB n.º 239, 15/12/2025)',
+          'DF 102/2026 de Bizkaia, art. 1 (BOB n.º 239, 14/12/2026)',
         ],
         Territory.gipuzkoa: [
           'DF 33/2020 de Gipuzkoa, art. 1 (BOG 28/12/2020)',
@@ -400,6 +438,7 @@ void main() {
           'DF 58/2023 de Gipuzkoa, DA 1.ª (BOG 29/12/2023)',
           'DF 61/2024 de Gipuzkoa, DA 1.ª (BOG 30/12/2024)',
           'DF 27/2025 de Gipuzkoa, DA 1.ª (BOG n.º 249, 30/12/2025)',
+          'DF 27/2026 de Gipuzkoa, DA 1.ª (BOG n.º 249, 31/12/2026)',
         ],
         Territory.alava: [
           'DF 1/2021 de Álava, art. 1 (BOTHA n.º 7, 20/1/2021)',
@@ -408,6 +447,7 @@ void main() {
           'DF 51/2023 de Álava, art. 1 (BOTHA n.º 150, 29/12/2023)',
           'DF 27/2024 de Álava, art. 1 (BOTHA 30/12/2024)',
           'DF 41/2025 de Álava, art. 1 (BOTHA n.º 146, 26/12/2025)',
+          'DF 51/2026 de Álava, art. 1 (BOTHA n.º 151, 30/12/2026)',
         ],
       };
       const columns = [
@@ -417,14 +457,15 @@ void main() {
         _sales2024,
         _sales2025,
         _sales2026,
+        _sales2027,
       ];
       for (final MapEntry(key: territory, value: decrees) in sources.entries) {
         final tables = territoryRules(territory).acquisitionCoefficients;
         expect(
           [for (final t in tables) (t.saleYear, t.source)],
-          [for (var i = 0; i < 6; i++) (2021 + i, decrees[i])],
+          [for (var i = 0; i < columns.length; i++) (2021 + i, decrees[i])],
         );
-        for (var i = 0; i < 6; i++) {
+        for (var i = 0; i < columns.length; i++) {
           expect(tables[i].coefficients, _byYear(columns[i]));
         }
       }
@@ -447,6 +488,11 @@ void main() {
             bizkaia, at('2025-12-31T23:30:00Z'), at('2024-12-31T23:30:00Z')),
         '1.020',
       );
+      expect(
+        acquisitionCoefficient(
+            bizkaia, at('2027-03-02T10:00:00Z'), at('2026-06-02T10:00:00Z')),
+        '1.031',
+      );
     });
 
     test(
@@ -459,6 +505,14 @@ void main() {
           '2.030');
       expect(acquisitionCoefficient(bizkaia, sale, at('1994-12-31T10:00:00Z')),
           '2.156');
+
+      final sale2027 = at('2027-03-02T10:00:00Z');
+      expect(
+          acquisitionCoefficient(bizkaia, sale2027, at('1994-12-30T10:00:00Z')),
+          '2.123');
+      expect(
+          acquisitionCoefficient(bizkaia, sale2027, at('1994-12-31T10:00:00Z')),
+          '2.255');
     });
 
     test(
@@ -466,7 +520,7 @@ void main() {
         'has none', () {
       expect(
         acquisitionCoefficient(
-            bizkaia, at('2027-03-02T10:00:00Z'), at('2025-06-02T10:00:00Z')),
+            bizkaia, at('2028-03-02T10:00:00Z'), at('2025-06-02T10:00:00Z')),
         isNull,
       );
       expect(
@@ -474,8 +528,8 @@ void main() {
             at('2026-03-02T10:00:00Z'), at('2020-06-02T10:00:00Z')),
         isNull,
       );
-      final missing = costUpdateFor(Territory.bizkaia, 2027)!;
-      expect((missing.saleYear, missing.source), (2027, null));
+      final missing = costUpdateFor(Territory.bizkaia, 2028)!;
+      expect((missing.saleYear, missing.source), (2028, null));
       final before = costUpdateFor(Territory.bizkaia, 2020)!;
       expect((before.saleYear, before.source), (2020, null));
       expect(

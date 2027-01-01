@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Sales made in 2027 use that year's updating coefficients in Bizkaia, Gipuzkoa and Álava: what you bought before 2027 costs more for tax, so its gain falls and a loss grows. They used to be computed with the cost not updated, with a notice.
+
 ## [0.3.1] - 2027-01-01
 
 ### Changed
