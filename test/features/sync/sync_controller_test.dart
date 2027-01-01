@@ -33,6 +33,7 @@ class _Held implements SyncNow {
     bool onlyConfirmed = false,
     PcSearch search = PcSearch.off,
     void Function(Set<String>)? onSearch,
+    void Function(Set<String>)? onAnswered,
   }) {
     asked.add(confirm);
     searches.add(search);

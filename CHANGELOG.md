@@ -7,13 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-01
+
 ### Changed
 
-- «Copy details» on the start-up error page also says what kind of processor the app runs as, whether Google Play installed it, and why a system library did not load, chosen from a fixed list. It still never carries the error's text or any path.
+- «Copy details» on the start-up error page also says what kind of processor the app runs as, whether it came from Google Play and why a system library did not load. It still never includes the error's text or any path.
 
 ### Fixed
 
-- Try again on the start-up error page really tries again when the data could not be opened at all. It used to ask straight away to close and reopen the app.
+- Try again on the start-up error page really tries again. It used to ask straight away to close and reopen the app.
+- When your data cannot be opened, the app says so at start-up instead of opening as if nothing were wrong. Your data file is never changed.
+- If the app is closed while it sets up or updates its data, it starts that again the next time. It used to be left halfway for good.
+- In Settings, a PC that answers again shows that it is syncing, instead of still saying that it isn't on this network.
 - A switch that is off is easy to see in both themes, and looks different from one that cannot be used.
 
 ## [0.3.0] - 2026-12-28
@@ -70,7 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Crypto prices from Kraken, once turned on.
 - Hide amounts, and lock the app.
 
-[Unreleased]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.1.0...v0.2.0

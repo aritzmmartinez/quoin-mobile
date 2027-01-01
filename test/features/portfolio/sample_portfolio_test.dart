@@ -43,6 +43,7 @@ class _NeverSyncs implements SyncNow {
     bool onlyConfirmed = false,
     PcSearch search = PcSearch.off,
     void Function(Set<String>)? onSearch,
+    void Function(Set<String>)? onAnswered,
   }) async {
     calls += 1;
     return const Ok(SyncPass(pcs: []));

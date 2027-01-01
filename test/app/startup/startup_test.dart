@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import '../../drift/quoin/old_database.dart';
 import '../../helpers.dart';
 
 /// A database whose closing a test decides.
@@ -83,7 +84,7 @@ Future<void> droppingLooseErrors(Future<void> Function() body) {
 }
 
 class _RealDatabase {
-  _RealDatabase() {
+  _RealDatabase({this.claim}) {
     final binding = TestWidgetsFlutterBinding.ensureInitialized();
     final messenger = binding.defaultBinaryMessenger
       ..setMockMethodCallHandler(_channel, (_) async => fails ? 0 : _dir.path);
@@ -97,6 +98,9 @@ class _RealDatabase {
   static const _channel = MethodChannel('plugins.flutter.io/path_provider');
   final _dir = Directory.systemTemp.createTempSync('quoin-open-');
 
+  final Future<void> Function()? claim;
+
+  /// Whether opening stops before drift starts its isolate.
   var fails = true;
   var opened = 0;
 
@@ -109,7 +113,8 @@ class _RealDatabase {
         opened += 1;
         return QuoinDatabase.open();
       },
-      claimDevice: (db, dir) => DeviceIdentityDataSource(db, dir).claim(),
+      claimDevice: (db, dir) =>
+          claim?.call() ?? DeviceIdentityDataSource(db, dir).claim(),
     ),
   );
 }
@@ -194,6 +199,89 @@ void main() {
       expect(result, isA<StartupReady>());
     },
   );
+
+  group('a database that does not open stops start-up and keeps its file:', () {
+    Future<void> stops(_RealDatabase real) async {
+      real.fails = false;
+      var claims = 0;
+      final startup = Startup(
+        fakeSteps(
+          openDatabase: QuoinDatabase.open,
+          claimDevice: (_, _) async => claims += 1,
+        ),
+      );
+      for (var attempt = 1; attempt <= 2; attempt++) {
+        final result = await startup.run();
+        expect(result, isA<StartupFailed>());
+        expect((result as StartupFailed).stage, StartupStage.database);
+        expect(claims, 0);
+        expect(await startup.release(), isTrue, reason: 'nothing left open');
+      }
+    }
+
+    test('a folder in its place', () async {
+      final real = _RealDatabase();
+      final inside = File('${real.file.path}/kept.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('kept');
+      await droppingLooseErrors(() => stops(real));
+      expect(inside.readAsStringSync(), 'kept');
+    });
+
+    test('a damaged file', () async {
+      final real = _RealDatabase();
+      final bytes = List.generate(8192, (i) => i * 7 % 251);
+      real.file.writeAsBytesSync(bytes);
+      await droppingLooseErrors(() => stops(real));
+      expect(real.file.readAsBytesSync(), bytes);
+    });
+
+    test('a file with a good header and a damaged schema', () async {
+      final real = _RealDatabase();
+      final db = QuoinDatabase(NativeDatabase(real.file));
+      await db.select(db.settings).get();
+      await db.close();
+      final bytes = real.file.readAsBytesSync()..fillRange(100, 4096, 0xff);
+      real.file.writeAsBytesSync(bytes);
+      await droppingLooseErrors(() => stops(real));
+      expect(real.file.readAsBytesSync(), bytes);
+    });
+
+    Future<void> migrationFails(String obstacle) async {
+      final real = _RealDatabase();
+      await writeOldDatabase(real.file, 1);
+      await onRawFile(real.file, (raw) => raw.runCustom(obstacle));
+      final bytes = real.file.readAsBytesSync();
+      await droppingLooseErrors(() => stops(real));
+      expect(real.file.readAsBytesSync(), bytes);
+    }
+
+    test(
+      'a migration that fails halfway',
+      () => migrationFails('CREATE VIEW "SyncDevice" AS SELECT 1'),
+    );
+
+    test(
+      'a migration an older version of the app left halfway',
+      () => migrationFails(
+        'ALTER TABLE "Instrument" ADD COLUMN "quoteSymbolHlc" TEXT',
+      ),
+    );
+  });
+
+  test('claiming the device failing leaves the app with a database that '
+      'works', () async {
+    final real = _RealDatabase(
+      claim: () async => throw const StorageException('busy'),
+    )..fails = false;
+    final ready = await real.startup.run() as StartupReady;
+    expect(
+      await ready.database.select(ready.database.settings).get(),
+      hasLength(1),
+    );
+    await ready.database.close();
+    await ready.prices.close();
+  });
 
   test('the bar gets the Android level start-up read', () async {
     final ready =
