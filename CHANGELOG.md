@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Try again on the start-up error page really tries again when the data could not be opened at all. It used to ask straight away to close and reopen the app.
+- When the data cannot be opened, the app stops at the start-up error page instead of opening with nothing to read. The data file is left as it was.
+- An update that is interrupted while it changes the data, or a first start that is, undoes everything it had done and runs again on the next start. It used to be left halfway, and no later start could finish it.
+- In Settings, a PC that answers again shows that it is syncing, instead of still saying that it isn't on this network until the sync ends.
 - A switch that is off is easy to see in both themes, and looks different from one that cannot be used.
 
 ## [0.3.0] - 2026-12-28

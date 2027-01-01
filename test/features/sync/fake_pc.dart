@@ -23,6 +23,7 @@ class FakePc {
   final bodies = <String, List<Object?>>{};
   List<int> versions = const [syncSchemaVersion];
   var offline = false;
+  Future<void>? holdSync;
   final scripted = <String, List<(int, Object?, Map<String, String>)>>{};
   void Function()? beforePush;
   final prices = <String, List<Map<String, Object?>>>{};
@@ -37,6 +38,7 @@ class FakePc {
     final path = request.url.path;
     final key = '${request.method} $path';
     log.add(key);
+    if (holdSync case final held? when path == '/v1/sync') await held;
     if (scripted[key] case [final first, ...]) {
       scripted[key]!.removeAt(0);
       final (status, body, headers) = first;

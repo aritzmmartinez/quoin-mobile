@@ -118,6 +118,7 @@ class Startup {
       final support = await steps.supportDirectory();
       stage = StartupStage.database;
       final database = _database = steps.openDatabase();
+      await database.customSelect('SELECT 1').get();
       try {
         await steps.claimDevice(database, support);
       } on Exception {

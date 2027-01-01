@@ -43,13 +43,15 @@ class SyncNow {
   /// [resolutions] and [confirm] are keyed by the PC's certificate SHA-256.
   /// With [onlyConfirmed], PCs not yet confirmed are left out (the sync on
   /// opening the app never previews). [onSearch] hears which PCs a search
-  /// looks for, and an empty set when it ends.
+  /// looks for, and an empty set when it ends; [onAnswered], which PCs answer
+  /// in this pass, again with those a search found just before it ends.
   Future<Result<SyncPass>> call({
     Map<String, Resolutions> resolutions = const {},
     Set<String> confirm = const {},
     bool onlyConfirmed = false,
     PcSearch search = PcSearch.off,
     void Function(Set<String> sha256s)? onSearch,
+    void Function(Set<String> sha256s)? onAnswered,
   }) async {
     final Pairings pairings;
     switch (await _repository.pairings()) {
@@ -95,8 +97,19 @@ class SyncNow {
           _ => hello,
         },
     ];
+    final answering = {
+      for (final (i, hello) in hellos.indexed)
+        if (hello is Ok) active[i].sha256,
+    };
+    onAnswered?.call({...answering});
     if (search != PcSearch.off) {
-      await _search(active, hellos, search, onSearch);
+      await _search(
+        active,
+        hellos,
+        search,
+        onSearch: (sha256s) => onSearch?.call(sha256s),
+        onFound: (found) => onAnswered?.call({...answering, ...found}),
+      );
     }
 
     final synced = <Pairing>[];
@@ -181,19 +194,21 @@ class SyncNow {
   Future<void> _search(
     List<Pairing> active,
     List<Result<List<int>>> hellos,
-    PcSearch search,
-    void Function(Set<String>)? onSearch,
-  ) async {
+    PcSearch search, {
+    required void Function(Set<String>) onSearch,
+    required void Function(Iterable<String>) onFound,
+  }) async {
     final lost = [
       for (final (i, hello) in hellos.indexed)
         if (hello case Err(failure: PcUnreachableFailure())) i,
     ];
     if (lost.isEmpty) return;
-    onSearch?.call({for (final i in lost) active[i].sha256});
+    onSearch({for (final i in lost) active[i].sha256});
     final found = await _repository.find([
       for (final i in lost) active[i].endpoint,
     ], held: search == PcSearch.held);
-    onSearch?.call(const {});
+    if (found case Ok(:final value)) onFound(value.keys);
+    onSearch(const {});
     switch (found) {
       case Err(:final failure):
         for (final i in lost) {

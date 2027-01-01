@@ -26,6 +26,8 @@ class SyncSettingsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(syncControllerProvider);
+    Failure? failureOf(Pairing pc) =>
+        status.answered.contains(pc.sha256) ? null : status.failures[pc.sha256];
     final rows = switch (ref.watch(pairingsProvider).value) {
       null => const <SettingsRow>[],
       Ok(value: Pairings(pcs: [])) => [
@@ -43,7 +45,7 @@ class SyncSettingsSection extends ConsumerWidget {
             twin: pairings.twinOf(pc)?.pcName,
             running: status.running,
             searching: status.searching.contains(pc.sha256),
-            failure: status.failures[pc.sha256],
+            failure: failureOf(pc),
             last: ref.watch(lastSyncProvider(pc.sha256)).value,
             onTap: () => _actions(
               context,
@@ -51,7 +53,7 @@ class SyncSettingsSection extends ConsumerWidget {
               pc,
               pc.shared
                   ? SharedIdentityFailure(pairings.twinOf(pc)?.pcName ?? '')
-                  : status.failures[pc.sha256],
+                  : failureOf(pc),
               ref.read(lastSyncProvider(pc.sha256)).value,
             ),
           ),

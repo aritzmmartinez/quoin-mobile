@@ -79,7 +79,9 @@ makes a single rule. Version 3 of the main database drops its
 
 Migrations are hand-written steps in `QuoinDatabase.migration`, one per
 version, each against that version's frozen schema (`quoin_database.steps.dart`),
-never the live tables. To add a version, raise `schemaVersion` and run
+never the live tables. All of them, and the creation, run in one transaction
+that saves the version too, so a file is left as it was or complete. To add a
+version, raise `schemaVersion` and run
 `dart run drift_dev make-migrations`: it saves the schema in `drift_schemas/`
 (never edited afterwards), regenerates the steps and `test/drift/`, and the
 step is then written by hand. The generated `.g.dart` is committed and CI
