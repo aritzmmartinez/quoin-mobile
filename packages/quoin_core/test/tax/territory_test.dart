@@ -1,6 +1,8 @@
 import 'package:quoin_core/quoin_core.dart';
 import 'package:test/test.dart';
 
+import '../support/citations.dart';
+
 // The decrees' tables, typed again from them, by year of purchase from 1994.
 const _sales2021 = [
   '1.645',
@@ -198,6 +200,43 @@ const _sales2026 = [
   '1.000',
 ];
 
+const _sales2027 = [
+  '2.123',
+  '2.255',
+  '2.172',
+  '2.123',
+  '2.076',
+  '2.019',
+  '1.951',
+  '1.878',
+  '1.812',
+  '1.762',
+  '1.710',
+  '1.656',
+  '1.601',
+  '1.557',
+  '1.496',
+  '1.492',
+  '1.467',
+  '1.423',
+  '1.391',
+  '1.369',
+  '1.367',
+  '1.367',
+  '1.367',
+  '1.340',
+  '1.319',
+  '1.306',
+  '1.306',
+  '1.267',
+  '1.173',
+  '1.132',
+  '1.098',
+  '1.066',
+  '1.031',
+  '1.000',
+];
+
 Map<int, String> _byYear(List<String> column) =>
     {for (var i = 0; i < column.length; i++) 1994 + i: column[i]};
 
@@ -227,7 +266,7 @@ void main() {
             r.acquisitions,
             r.from,
             r.to,
-            r.source,
+            brief(r.source),
           ),
       ],
       [
@@ -237,7 +276,7 @@ void main() {
           RepurchaseAcquisitions.all,
           null,
           null,
-          'Art. 43.g NF 13/2013 de Bizkaia',
+          '43.g NF 13/2013',
         ),
         (
           RepurchaseAssetClass.fungibleCrypto,
@@ -245,8 +284,7 @@ void main() {
           RepurchaseAcquisitions.all,
           '2025-01-01',
           null,
-          'Art. 43.i NF 13/2013, redacción de la NF 6/2025, de 12 de '
-              'diciembre (BOB 15/12/2025)',
+          '43.i NF 13/2013 by NF 6/2025 BOB 2025-12-15',
         ),
       ],
     );
@@ -254,13 +292,12 @@ void main() {
 
   test('Bizkaia values a swap at the greater side, with no bounds', () {
     expect(
-      [for (final r in rules.swapValuation) (r.from, r.to, r.source)],
+      [for (final r in rules.swapValuation) (r.from, r.to, brief(r.source))],
       [
         (
           null,
           null,
-          'Arts. 47.1.i, 45.1 y 45.3 NF 13/2013 de Bizkaia; '
-              'Art. 47.1.p, redacción de la NF 6/2025',
+          '47.1.i,45.1,45.3 NF 13/2013; 47.1.p NF 13/2013 by NF 6/2025',
         ),
       ],
     );
@@ -269,8 +306,8 @@ void main() {
   test('Bizkaia 2026 savings scale', () {
     final scale = getTaxScale(Territory.bizkaia, 2026)!;
     expect(
-      scale.source,
-      'Art. 76 NF 13/2013 de Bizkaia, redacción NF 2/2025, efectos 1-1-2026',
+      brief(scale.source),
+      '76 NF 13/2013 by NF 2/2025 from 2026-01-01',
     );
     expect(
       [for (final b in scale.brackets) (b.from, b.to, b.rate)],
@@ -295,16 +332,15 @@ void main() {
     final exemption = rules.dividendExemption!;
     expect(exemption.limit, '1500');
     expect(exemption.excludesCollectiveInvestment, isTrue);
-    expect(exemption.source, 'Art. 9.24 NF 13/2013 de Bizkaia');
+    expect(brief(exemption.source), '9.24 NF 13/2013');
   });
 
   test('Bizkaia 2025 savings scale, before NF 2/2025', () {
     final scale = getTaxScale(Territory.bizkaia, 2025)!;
     expect(scale.year, 2025);
     expect(
-      scale.source,
-      'Art. 76 NF 13/2013 de Bizkaia, redacción anterior a la NF 2/2025, '
-      'vigente hasta 31-12-2025',
+      brief(scale.source),
+      '76 NF 13/2013 before NF 2/2025 to 2025-12-31',
     );
     expect(
       [for (final b in scale.brackets) (b.from, b.to, b.rate)],
@@ -340,7 +376,7 @@ void main() {
       expect(
         [
           for (final r in comun.repurchase)
-            (r.assetClass, r.windowMonths, r.from, r.to, r.source),
+            (r.assetClass, r.windowMonths, r.from, r.to, brief(r.source)),
         ],
         [
           (
@@ -348,7 +384,7 @@ void main() {
             2,
             null,
             null,
-            'Art. 33.5.f Ley 35/2006 del IRPF',
+            '33.5.f Ley 35/2006',
           ),
         ],
       );
@@ -359,7 +395,7 @@ void main() {
       expect(comun.crossOffsetLimit, '0.25');
       expect(comun.lossCarryforwardYears, 4);
       expect(comun.dividendExemption, isNull);
-      expect(comun.citations.gainsCarryforward, 'art. 49.1.b LIRPF');
+      expect(brief(comun.citations.gainsCarryforward), '49.1.b Ley 35/2006');
     });
 
     test('the Ley 7/2024 scale from 2025 and none before', () {
@@ -382,32 +418,35 @@ void main() {
 
   group('coefficients', () {
     test(
-        'each Basque territory carries the 2025 and 2026 tables, with its '
-        'own decree', () {
+        'each Basque territory carries the tables for sales from 2021 to '
+        '2027, with its own decree', () {
       final sources = {
         Territory.bizkaia: [
-          'DF 108/2020 de Bizkaia, art. 1 (BOB 18/12/2020)',
-          'DF 150/2021 de Bizkaia, art. 1 (BOB n.º 236, 10/12/2021)',
-          'DF 141/2022 de Bizkaia, art. 1 (BOB n.º 234, 12/12/2022)',
-          'DF 178/2023 de Bizkaia, art. 1 (BOB n.º 232, 4/12/2023)',
-          'DF 125/2024 de Bizkaia, art. 1 (BOB n.º 241, 16/12/2024)',
-          'DF 115/2025 de Bizkaia, art. 1 (BOB n.º 239, 15/12/2025)',
+          '1 DF 108/2020 BOB 2020-12-18',
+          '1 DF 150/2021 BOB 236 2021-12-10',
+          '1 DF 141/2022 BOB 234 2022-12-12',
+          '1 DF 178/2023 BOB 232 2023-12-04',
+          '1 DF 125/2024 BOB 241 2024-12-16',
+          '1 DF 115/2025 BOB 239 2025-12-15',
+          '1 DF 102/2026 BOB 239 2026-12-14',
         ],
         Territory.gipuzkoa: [
-          'DF 33/2020 de Gipuzkoa, art. 1 (BOG 28/12/2020)',
-          'DF 15/2021 de Gipuzkoa, DA 1.ª (BOG 30/12/2021)',
-          'DF 23/2022 de Gipuzkoa, DA 1.ª (BOG 28/12/2022)',
-          'DF 58/2023 de Gipuzkoa, DA 1.ª (BOG 29/12/2023)',
-          'DF 61/2024 de Gipuzkoa, DA 1.ª (BOG 30/12/2024)',
-          'DF 27/2025 de Gipuzkoa, DA 1.ª (BOG n.º 249, 30/12/2025)',
+          '1 DF 33/2020 BOG 2020-12-28',
+          'DA 1 DF 15/2021 BOG 2021-12-30',
+          'DA 1 DF 23/2022 BOG 2022-12-28',
+          'DA 1 DF 58/2023 BOG 2023-12-29',
+          'DA 1 DF 61/2024 BOG 2024-12-30',
+          'DA 1 DF 27/2025 BOG 249 2025-12-30',
+          'DA 1 DF 27/2026 BOG 249 2026-12-31',
         ],
         Territory.alava: [
-          'DF 1/2021 de Álava, art. 1 (BOTHA n.º 7, 20/1/2021)',
-          'DF 3/2022 de Álava, art. 1 (BOTHA n.º 8, 19/1/2022)',
-          'DF 1/2023 de Álava, art. 1 (BOTHA 2023)',
-          'DF 51/2023 de Álava, art. 1 (BOTHA n.º 150, 29/12/2023)',
-          'DF 27/2024 de Álava, art. 1 (BOTHA 30/12/2024)',
-          'DF 41/2025 de Álava, art. 1 (BOTHA n.º 146, 26/12/2025)',
+          '1 DF 1/2021 BOTHA 7 2021-01-20',
+          '1 DF 3/2022 BOTHA 8 2022-01-19',
+          '1 DF 1/2023 BOTHA 10 2023-01-25',
+          '1 DF 51/2023 BOTHA 150 2023-12-29',
+          '1 DF 27/2024 BOTHA 2024-12-30',
+          '1 DF 41/2025 BOTHA 146 2025-12-26',
+          '1 DF 51/2026 BOTHA 151 2026-12-30',
         ],
       };
       const columns = [
@@ -417,14 +456,15 @@ void main() {
         _sales2024,
         _sales2025,
         _sales2026,
+        _sales2027,
       ];
       for (final MapEntry(key: territory, value: decrees) in sources.entries) {
         final tables = territoryRules(territory).acquisitionCoefficients;
         expect(
-          [for (final t in tables) (t.saleYear, t.source)],
-          [for (var i = 0; i < 6; i++) (2021 + i, decrees[i])],
+          [for (final t in tables) (t.saleYear, brief(t.source))],
+          [for (var i = 0; i < columns.length; i++) (2021 + i, decrees[i])],
         );
-        for (var i = 0; i < 6; i++) {
+        for (var i = 0; i < columns.length; i++) {
           expect(tables[i].coefficients, _byYear(columns[i]));
         }
       }
@@ -447,6 +487,11 @@ void main() {
             bizkaia, at('2025-12-31T23:30:00Z'), at('2024-12-31T23:30:00Z')),
         '1.020',
       );
+      expect(
+        acquisitionCoefficient(
+            bizkaia, at('2027-03-02T10:00:00Z'), at('2026-06-02T10:00:00Z')),
+        '1.031',
+      );
     });
 
     test(
@@ -459,6 +504,14 @@ void main() {
           '2.030');
       expect(acquisitionCoefficient(bizkaia, sale, at('1994-12-31T10:00:00Z')),
           '2.156');
+
+      final sale2027 = at('2027-03-02T10:00:00Z');
+      expect(
+          acquisitionCoefficient(bizkaia, sale2027, at('1994-12-30T10:00:00Z')),
+          '2.123');
+      expect(
+          acquisitionCoefficient(bizkaia, sale2027, at('1994-12-31T10:00:00Z')),
+          '2.255');
     });
 
     test(
@@ -466,7 +519,7 @@ void main() {
         'has none', () {
       expect(
         acquisitionCoefficient(
-            bizkaia, at('2027-03-02T10:00:00Z'), at('2025-06-02T10:00:00Z')),
+            bizkaia, at('2028-03-02T10:00:00Z'), at('2025-06-02T10:00:00Z')),
         isNull,
       );
       expect(
@@ -474,13 +527,13 @@ void main() {
             at('2026-03-02T10:00:00Z'), at('2020-06-02T10:00:00Z')),
         isNull,
       );
-      final missing = costUpdateFor(Territory.bizkaia, 2027)!;
-      expect((missing.saleYear, missing.source), (2027, null));
+      final missing = costUpdateFor(Territory.bizkaia, 2028)!;
+      expect((missing.saleYear, missing.source), (2028, null));
       final before = costUpdateFor(Territory.bizkaia, 2020)!;
       expect((before.saleYear, before.source), (2020, null));
       expect(
-        costUpdateFor(Territory.bizkaia, 2021)!.source,
-        'DF 108/2020 de Bizkaia, art. 1 (BOB 18/12/2020)',
+        brief(costUpdateFor(Territory.bizkaia, 2021)!.source!),
+        '1 DF 108/2020 BOB 2020-12-18',
       );
       expect(costUpdateFor(Territory.navarra, 2026), isNull);
     });
@@ -502,22 +555,22 @@ void main() {
       for (final (territory, g, i, div) in [
         (
           Territory.gipuzkoa,
-          'Art. 43.g NF 3/2014 de Gipuzkoa',
-          'Art. 43.i NF 3/2014, redacción de la NF 2/2025 de Gipuzkoa',
-          'Art. 9.24 NF 3/2014 de Gipuzkoa',
+          '43.g NF 3/2014',
+          '43.i NF 3/2014 by NF 2/2025',
+          '9.24 NF 3/2014',
         ),
         (
           Territory.alava,
-          'Art. 43.g NF 33/2013 de Álava',
-          'Art. 43.i NF 33/2013, redacción de la NF 21/2025 de Álava',
-          'Art. 9.24 NF 33/2013 de Álava',
+          '43.g NF 33/2013',
+          '43.i NF 33/2013 by NF 21/2025',
+          '9.24 NF 33/2013',
         ),
       ]) {
         final r = territoryRules(territory);
         expect(
           [
             for (final x in r.repurchase)
-              (x.assetClass, x.windowMonths, x.from, x.source)
+              (x.assetClass, x.windowMonths, x.from, brief(x.source))
           ],
           [
             (RepurchaseAssetClass.listedSecurity, 2, null, g),
@@ -526,7 +579,7 @@ void main() {
         );
         expect(r.crossOffsetLimit, '0');
         expect(r.lossCarryforwardYears, 4);
-        expect((r.dividendExemption!.limit, r.dividendExemption!.source),
+        expect((r.dividendExemption!.limit, brief(r.dividendExemption!.source)),
             ('1500', div));
         expect(
           [for (final s in r.savingsScales) (s.year, s.brackets.length)],
@@ -541,21 +594,21 @@ void main() {
       final r = territoryRules(Territory.navarra);
       expect(
         [
-          for (final x in r.repurchase) (x.assetClass, x.windowMonths, x.source)
+          for (final x in r.repurchase)
+            (x.assetClass, x.windowMonths, brief(x.source))
         ],
         [
           (
             RepurchaseAssetClass.listedSecurity,
             2,
-            'Art. 39.6.f DFLeg 4/2008 de Navarra',
+            '39.6.f DFLeg 4/2008',
           ),
         ],
       );
       expect(r.crossOffsetLimit, '0.25');
       expect(r.lossCarryforwardYears, 4);
       expect(r.dividendExemption, isNull);
-      expect(
-          r.swapValuation.single.source, 'Art. 43.1.h DFLeg 4/2008 de Navarra');
+      expect(brief(r.swapValuation.single.source), '43.1.h DFLeg 4/2008');
       final scale = getTaxScale(Territory.navarra, 2026)!;
       expect(scale.year, 2025);
       expect(

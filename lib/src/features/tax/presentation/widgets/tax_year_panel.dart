@@ -9,6 +9,7 @@ import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
 import 'package:quoin/src/features/portfolio/presentation/widgets/portfolio_view.dart';
 import 'package:quoin/src/features/tax/domain/entities/realized_report.dart';
+import 'package:quoin/src/features/tax/presentation/widgets/citation_text.dart';
 import 'package:quoin/src/features/tax/presentation/widgets/tax_sale_sheet.dart';
 import 'package:quoin/src/features/tax/presentation/widgets/territory_names.dart';
 import 'package:quoin/src/features/tax/presentation/widgets/tax_scale_bar.dart';
@@ -315,7 +316,7 @@ List<String> taxYearNotes(
     crosses ? l10n.taxPoolsComun : l10n.taxPools,
     if (costUpdate != null)
       switch (costUpdate.source) {
-        final source? => l10n.taxCostUpdate(source),
+        final source? => l10n.taxCostUpdate(citationText(l10n, format, source)),
         null => l10n.taxCostUpdateMissing(costUpdate.saleYear),
       },
     if (scale != null && view.scaleInherited)

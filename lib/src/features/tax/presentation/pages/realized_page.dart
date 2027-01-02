@@ -15,6 +15,7 @@ import 'package:quoin/src/features/portfolio/presentation/widgets/portfolio_view
 import 'package:quoin/src/features/portfolio/presentation/widgets/result_view.dart';
 import 'package:quoin/src/features/tax/domain/entities/realized_report.dart';
 import 'package:quoin/src/features/tax/presentation/providers/tax_providers.dart';
+import 'package:quoin/src/features/tax/presentation/widgets/citation_text.dart';
 import 'package:quoin/src/features/tax/presentation/widgets/tax_year_panel.dart';
 import 'package:quoin/src/features/tax/presentation/widgets/territory_names.dart';
 import 'package:quoin/src/ui/atoms/quoin_link_pill.dart';
@@ -224,6 +225,9 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
     final territory = report.history.jurisdiction.territory;
     final rules = territoryRules(territory);
     final exemption = rules.dividendExemption;
+    String cite(Citation citation) =>
+        citationText(l10n, QuoinFormat.of(context), citation);
+    final swap = cite(rules.swapValuation.last.source);
     final crosses = poolsCross(territory);
     final updatesCost = rules.acquisitionCoefficients.isNotEmpty;
     final how = QuoinLinkPill(
@@ -244,13 +248,13 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
             icon: QuoinIcons.buyBack,
             title: l10n.taxHowWashTitle,
             body: taxHowWashBody(l10n, territory),
-            source: rules.citations.repurchase,
+            source: cite(rules.citations.repurchase),
           ),
           (
             icon: QuoinIcons.swap,
             title: l10n.taxHowSwapTitle,
             body: l10n.taxHowSwapBody,
-            source: taxHowSwapSource(l10n, territory),
+            source: swap,
           ),
           if (updatesCost)
             (
@@ -263,7 +267,7 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
             icon: QuoinIcons.earlierYears,
             title: l10n.taxHowCarryTitle,
             body: l10n.taxHowCarryBody,
-            source: rules.citations.gainsCarryforward,
+            source: cite(rules.citations.gainsCarryforward),
           ),
           (
             icon: QuoinIcons.cashFlow,
@@ -271,7 +275,7 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
                 ? l10n.taxHowIncomeTitleComun
                 : l10n.taxHowIncomeTitle,
             body: crosses ? l10n.taxHowIncomeBodyComun : l10n.taxHowIncomeBody,
-            source: rules.citations.incomeCarryforward,
+            source: cite(rules.citations.incomeCarryforward),
           ),
           if (exemption != null)
             (
@@ -281,14 +285,15 @@ class _RealizedPageState extends ConsumerState<RealizedPage> {
                 QuoinFormat.of(context).plain
                     .money(Money.parse(exemption.limit), decimals: 0),
               ),
-              source: exemption.source,
+              source: cite(exemption.source),
             ),
         ],
         detailTitle: l10n.realizedHowDetail,
         detail: [
           taxHowRules(l10n, territory),
-          l10n.taxHowOwnRules(taxHowSwapSource(l10n, territory)),
-          if (view?.scale case final scale?) l10n.taxScaleSource(scale.source),
+          l10n.taxHowOwnRules(swap),
+          if (view?.scale case final scale?)
+            l10n.taxScaleSource(cite(scale.source)),
           if (view != null)
             ...taxYearNotes(l10n, QuoinFormat.of(context), report, view),
         ],

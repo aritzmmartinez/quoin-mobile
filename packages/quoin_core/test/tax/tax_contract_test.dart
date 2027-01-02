@@ -1,12 +1,14 @@
 import 'package:quoin_core/quoin_core.dart';
 import 'package:test/test.dart';
 
+import '../support/citations.dart';
 import '../support/ledger_rows.dart';
 
 String iso(DateTime instant) => instant.toIso8601String();
 
-Json? costUpdate(CostUpdate? u) =>
-    u == null ? null : {'saleYear': u.saleYear, 'source': u.source};
+Json? costUpdate(CostUpdate? u) => u == null
+    ? null
+    : {'saleYear': u.saleYear, 'source': citationJson(u.source)};
 
 Json day(CalendarDate d) => {'year': d.year, 'month': d.month, 'day': d.day};
 
@@ -47,7 +49,7 @@ Json gain(RealizedGainDetail g) {
     'washSale': wash == null || a == null
         ? null
         : {
-            'source': wash.source,
+            'source': citationJson(wash.source),
             'assetClass': wash.assetClass.code,
             'windowMonths': wash.windowMonths,
             'window': window(a.window),
@@ -70,7 +72,7 @@ Json gain(RealizedGainDetail g) {
     'repurchaseWindow': switch (g.repurchaseWindow) {
       null => null,
       (:final source, window: final w) => {
-          'source': source,
+          'source': citationJson(source),
           'window': window(w),
         },
     },
@@ -173,7 +175,7 @@ Json evaluate(Json input) {
               'scale': scale == null
                   ? null
                   : {
-                      'source': scale.source,
+                      'source': citationJson(scale.source),
                       'brackets': [
                         for (final b in scale.brackets)
                           {'from': b.from, 'to': b.to, 'rate': b.rate},

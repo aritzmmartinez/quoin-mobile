@@ -8,6 +8,7 @@ import 'package:quoin/src/core/theme/quoin_icons.dart';
 import 'package:quoin/src/core/theme/quoin_tokens.dart';
 import 'package:quoin/src/core/theme/quoin_type.dart';
 import 'package:quoin/src/features/portfolio/presentation/widgets/portfolio_view.dart';
+import 'package:quoin/src/features/tax/presentation/widgets/citation_text.dart';
 import 'package:quoin/src/features/tax/presentation/widgets/tax_year_panel.dart';
 import 'package:quoin/src/ui/atoms/marked_span.dart';
 import 'package:quoin/src/ui/atoms/quoin_icon.dart';
@@ -240,7 +241,12 @@ class TaxSaleSheet extends StatelessWidget {
           if (wash != null)
             FoldSection(
               title: l10n.taxHowRepurchase,
-              summary: wash.source,
+              summary: citationText(
+                l10n,
+                format,
+                wash.source,
+                place: territory,
+              ),
               children: [
                 held(l10n.taxBefore(wash.windowMonths), wash.assessment.before),
                 held(l10n.taxRemainingAfter, wash.assessment.remainingAfter),

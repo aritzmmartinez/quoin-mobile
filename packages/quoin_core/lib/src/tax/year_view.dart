@@ -6,6 +6,7 @@ import '../domain/residence.dart';
 import '../fx/to_base.dart';
 import '../money/money.dart';
 import 'carryforward.dart';
+import 'citation.dart';
 import 'config.dart';
 import 'savings_income.dart';
 import 'tax_lots.dart';
@@ -45,7 +46,7 @@ typedef SavingsIncomeView = ({
   int count,
   Dec gross,
   Dec exempt,
-  String? exemptSource,
+  Citation? exemptSource,
   PoolResult pool,
 });
 

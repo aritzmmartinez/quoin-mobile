@@ -2,7 +2,7 @@ name: quoin
 description: "Quoin para Android e iOS: cartera, importación y cálculos en el dispositivo."
 publish_to: 'none'
 
-version: 0.3.1+5
+version: 0.3.2+6
 
 environment:
   sdk: ^3.13.7

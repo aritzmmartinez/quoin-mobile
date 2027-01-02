@@ -53,6 +53,7 @@ export 'src/sync/rotate.dart';
 export 'src/sync/sample.dart';
 export 'src/sync/scan.dart';
 export 'src/tax/carryforward.dart';
+export 'src/tax/citation.dart';
 export 'src/tax/config.dart';
 export 'src/tax/deferred_loss.dart';
 export 'src/tax/fifo.dart';

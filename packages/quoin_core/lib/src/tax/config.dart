@@ -3,6 +3,7 @@ import '../calendar/day.dart';
 import '../decimal/dec.dart';
 import '../domain/residence.dart';
 import '../money/money.dart';
+import 'citation.dart';
 import 'territory.dart';
 
 enum RepurchaseAssetClass {
@@ -58,7 +59,7 @@ final class RepurchaseRule {
   final RepurchaseAcquisitions acquisitions;
   final String? from;
   final String? to;
-  final String source;
+  final Citation source;
 }
 
 RepurchaseRule? repurchaseRuleFor(
@@ -86,7 +87,7 @@ final class SwapValuationRule {
 
   final String? from;
   final String? to;
-  final String source;
+  final Citation source;
 }
 
 SwapValuationRule? swapValuationRuleFor(
@@ -114,7 +115,7 @@ final class AcquisitionCoefficientTable {
   });
 
   final int saleYear;
-  final String source;
+  final Citation source;
   final Map<int, String> coefficients;
 }
 
@@ -125,7 +126,7 @@ final class CostUpdate {
   const CostUpdate({required this.saleYear, required this.source});
 
   final int saleYear;
-  final String? source;
+  final Citation? source;
 }
 
 /// Every decree of coefficients so far: bought on 31 December 1994 takes
@@ -161,7 +162,8 @@ String? acquisitionCoefficient(
   final coefficient = table.coefficients[year];
   if (coefficient == null) {
     throw RangeError(
-      'No coefficient for an acquisition in $year in ${table.source}',
+      'No coefficient for an acquisition in $year in the $saleYear table of '
+      '${jurisdiction.territory.name}',
     );
   }
   return coefficient;
@@ -184,7 +186,7 @@ final class SavingsBaseTaxScale {
 
   final int year;
 
-  final String source;
+  final Citation source;
   final List<TaxBracket> brackets;
 }
 
