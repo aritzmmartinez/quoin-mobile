@@ -1,4 +1,5 @@
 import '../domain/residence.dart';
+import 'citation.dart';
 import 'config.dart';
 
 final class UnlistedNoticeRule {
@@ -20,7 +21,7 @@ final class DividendExemptionRule {
 
   final String limit;
   final bool excludesCollectiveInvestment;
-  final String source;
+  final Citation source;
 }
 
 final class TerritoryCitations {
@@ -30,9 +31,9 @@ final class TerritoryCitations {
     required this.gainsCarryforward,
   });
 
-  final String repurchase;
-  final String incomeCarryforward;
-  final String gainsCarryforward;
+  final Citation repurchase;
+  final Citation incomeCarryforward;
+  final Citation gainsCarryforward;
 }
 
 final class TerritoryRules {
@@ -326,23 +327,40 @@ TerritoryRules territoryRules(Territory territory) => switch (territory) {
       Territory.comun => _comun,
     };
 
+const _nf13of2013 = Norm(NormKind.nf, '13/2013');
+const _nf3of2014 = Norm(NormKind.nf, '3/2014');
+const _nf33of2013 = Norm(NormKind.nf, '33/2013');
+const _dfLeg4of2008 = Norm(NormKind.dfLeg, '4/2008');
+const _ley35of2006 = Norm(NormKind.ley, '35/2006');
+
 const _bizkaia = TerritoryRules(
   citations: TerritoryCitations(
-    repurchase: 'Art. 43 NF 13/2013',
-    incomeCarryforward: 'Art. 66.1.a NF 13/2013',
-    gainsCarryforward: 'Art. 66.1.b NF 13/2013',
+    repurchase: [
+      LegalReference([Article('43')], _nf13of2013)
+    ],
+    incomeCarryforward: [
+      LegalReference([Article('66.1.a')], _nf13of2013)
+    ],
+    gainsCarryforward: [
+      LegalReference([Article('66.1.b')], _nf13of2013)
+    ],
   ),
   savingsScales: [
     SavingsBaseTaxScale(
       year: 2025,
-      source: 'Art. 76 NF 13/2013 de Bizkaia, redacción anterior a la NF '
-          '2/2025, vigente hasta 31-12-2025',
+      source: [
+        LegalReference([Article('76')], _nf13of2013,
+            wording: WordingBefore(Norm(NormKind.nf, '2/2025')),
+            to: '2025-12-31')
+      ],
       brackets: _basqueScaleUntil2025,
     ),
     SavingsBaseTaxScale(
       year: 2026,
-      source: 'Art. 76 NF 13/2013 de Bizkaia, redacción NF 2/2025, efectos '
-          '1-1-2026',
+      source: [
+        LegalReference([Article('76')], _nf13of2013,
+            wording: WordingBy(Norm(NormKind.nf, '2/2025')), from: '2026-01-01')
+      ],
       brackets: _basqueScaleFrom2026,
     ),
   ],
@@ -353,7 +371,9 @@ const _bizkaia = TerritoryRules(
       acquisitions: RepurchaseAcquisitions.all,
       from: null,
       to: null,
-      source: 'Art. 43.g NF 13/2013 de Bizkaia',
+      source: [
+        LegalReference([Article('43.g')], _nf13of2013)
+      ],
     ),
     RepurchaseRule(
       assetClass: RepurchaseAssetClass.fungibleCrypto,
@@ -361,14 +381,21 @@ const _bizkaia = TerritoryRules(
       acquisitions: RepurchaseAcquisitions.all,
       from: '2025-01-01',
       to: null,
-      source: 'Art. 43.i NF 13/2013, redacción de la NF 6/2025, de 12 de '
-          'diciembre (BOB 15/12/2025)',
+      source: [
+        LegalReference([Article('43.i')], _nf13of2013,
+            wording: WordingBy(Norm(NormKind.nf, '6/2025')),
+            bulletin: Bulletin(BulletinName.bob, date: '2025-12-15'))
+      ],
     ),
   ],
   swapValuation: [
     SwapValuationRule(
-      source: 'Arts. 47.1.i, 45.1 y 45.3 NF 13/2013 de Bizkaia; '
-          'Art. 47.1.p, redacción de la NF 6/2025',
+      source: [
+        LegalReference(
+            [Article('47.1.i'), Article('45.1'), Article('45.3')], _nf13of2013),
+        LegalReference([Article('47.1.p')], _nf13of2013,
+            wording: WordingBy(Norm(NormKind.nf, '6/2025')))
+      ],
     ),
   ],
   lossCarryforwardYears: 4,
@@ -381,7 +408,9 @@ const _bizkaia = TerritoryRules(
   dividendExemption: DividendExemptionRule(
     limit: '1500',
     excludesCollectiveInvestment: true,
-    source: 'Art. 9.24 NF 13/2013 de Bizkaia',
+    source: [
+      LegalReference([Article('9.24')], _nf13of2013)
+    ],
   ),
   unlistedNotice: UnlistedNoticeRule(
     assetClass: RepurchaseAssetClass.fungibleCrypto,
@@ -390,37 +419,64 @@ const _bizkaia = TerritoryRules(
   acquisitionCoefficients: [
     AcquisitionCoefficientTable(
       saleYear: 2021,
-      source: 'DF 108/2020 de Bizkaia, art. 1 (BOB 18/12/2020)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '108/2020'),
+            bulletin: Bulletin(BulletinName.bob, date: '2020-12-18'))
+      ],
       coefficients: _basqueCoefficients2021,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2022,
-      source: 'DF 150/2021 de Bizkaia, art. 1 (BOB n.º 236, 10/12/2021)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '150/2021'),
+            bulletin:
+                Bulletin(BulletinName.bob, number: '236', date: '2021-12-10'))
+      ],
       coefficients: _basqueCoefficients2022,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2023,
-      source: 'DF 141/2022 de Bizkaia, art. 1 (BOB n.º 234, 12/12/2022)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '141/2022'),
+            bulletin:
+                Bulletin(BulletinName.bob, number: '234', date: '2022-12-12'))
+      ],
       coefficients: _basqueCoefficients2023,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2024,
-      source: 'DF 178/2023 de Bizkaia, art. 1 (BOB n.º 232, 4/12/2023)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '178/2023'),
+            bulletin:
+                Bulletin(BulletinName.bob, number: '232', date: '2023-12-04'))
+      ],
       coefficients: _basqueCoefficients2024,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2025,
-      source: 'DF 125/2024 de Bizkaia, art. 1 (BOB n.º 241, 16/12/2024)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '125/2024'),
+            bulletin:
+                Bulletin(BulletinName.bob, number: '241', date: '2024-12-16'))
+      ],
       coefficients: _basqueCoefficients2025,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2026,
-      source: 'DF 115/2025 de Bizkaia, art. 1 (BOB n.º 239, 15/12/2025)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '115/2025'),
+            bulletin:
+                Bulletin(BulletinName.bob, number: '239', date: '2025-12-15'))
+      ],
       coefficients: _basqueCoefficients2026,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2027,
-      source: 'DF 102/2026 de Bizkaia, art. 1 (BOB n.º 239, 14/12/2026)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '102/2026'),
+            bulletin:
+                Bulletin(BulletinName.bob, number: '239', date: '2026-12-14'))
+      ],
       coefficients: _basqueCoefficients2027,
     ),
   ],
@@ -428,21 +484,33 @@ const _bizkaia = TerritoryRules(
 
 const _gipuzkoa = TerritoryRules(
   citations: TerritoryCitations(
-    repurchase: 'Art. 43 NF 3/2014',
-    incomeCarryforward: 'Art. 66 NF 3/2014',
-    gainsCarryforward: 'Art. 66 NF 3/2014',
+    repurchase: [
+      LegalReference([Article('43')], _nf3of2014)
+    ],
+    incomeCarryforward: [
+      LegalReference([Article('66')], _nf3of2014)
+    ],
+    gainsCarryforward: [
+      LegalReference([Article('66')], _nf3of2014)
+    ],
   ),
   savingsScales: [
     SavingsBaseTaxScale(
       year: 2025,
-      source:
-          'Art. 76 NF 3/2014 de Gipuzkoa, redacción anterior a la NF 1/2025, vigente hasta 31-12-2025',
+      source: [
+        LegalReference([Article('76')], _nf3of2014,
+            wording: WordingBefore(Norm(NormKind.nf, '1/2025')),
+            to: '2025-12-31')
+      ],
       brackets: _basqueScaleUntil2025,
     ),
     SavingsBaseTaxScale(
       year: 2026,
-      source:
-          'Art. 76.1 NF 3/2014 de Gipuzkoa, redacción NF 1/2025 (art. 13.Tres), efectos 1-1-2026',
+      source: [
+        LegalReference([Article('76.1')], _nf3of2014,
+            wording: WordingBy(Norm(NormKind.nf, '1/2025'), article: '13.Tres'),
+            from: '2026-01-01')
+      ],
       brackets: _basqueScaleFrom2026,
     ),
   ],
@@ -453,7 +521,9 @@ const _gipuzkoa = TerritoryRules(
       acquisitions: RepurchaseAcquisitions.all,
       from: null,
       to: null,
-      source: 'Art. 43.g NF 3/2014 de Gipuzkoa',
+      source: [
+        LegalReference([Article('43.g')], _nf3of2014)
+      ],
     ),
     RepurchaseRule(
       assetClass: RepurchaseAssetClass.fungibleCrypto,
@@ -461,20 +531,26 @@ const _gipuzkoa = TerritoryRules(
       acquisitions: RepurchaseAcquisitions.all,
       from: '2025-01-01',
       to: null,
-      source: 'Art. 43.i NF 3/2014, redacción de la NF 2/2025 de Gipuzkoa',
+      source: [
+        LegalReference([Article('43.i')], _nf3of2014,
+            wording: WordingBy(Norm(NormKind.nf, '2/2025')))
+      ],
     ),
   ],
   swapValuation: [
-    SwapValuationRule(
-        source:
-            'Art. 47.1 NF 3/2014 de Gipuzkoa; Art. 47.1.e, efectos 1-1-2025'),
+    SwapValuationRule(source: [
+      LegalReference([Article('47.1')], _nf3of2014),
+      LegalReference([Article('47.1.e')], _nf3of2014, from: '2025-01-01')
+    ]),
   ],
   lossCarryforwardYears: 4,
   crossOffsetLimit: '0',
   dividendExemption: DividendExemptionRule(
     limit: '1500',
     excludesCollectiveInvestment: true,
-    source: 'Art. 9.24 NF 3/2014 de Gipuzkoa',
+    source: [
+      LegalReference([Article('9.24')], _nf3of2014)
+    ],
   ),
   unlistedNotice: UnlistedNoticeRule(
     assetClass: RepurchaseAssetClass.fungibleCrypto,
@@ -483,37 +559,60 @@ const _gipuzkoa = TerritoryRules(
   acquisitionCoefficients: [
     AcquisitionCoefficientTable(
       saleYear: 2021,
-      source: 'DF 33/2020 de Gipuzkoa, art. 1 (BOG 28/12/2020)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '33/2020'),
+            bulletin: Bulletin(BulletinName.bog, date: '2020-12-28'))
+      ],
       coefficients: _basqueCoefficients2021,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2022,
-      source: 'DF 15/2021 de Gipuzkoa, DA 1.ª (BOG 30/12/2021)',
+      source: [
+        LegalReference([Additional('1')], Norm(NormKind.df, '15/2021'),
+            bulletin: Bulletin(BulletinName.bog, date: '2021-12-30'))
+      ],
       coefficients: _basqueCoefficients2022,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2023,
-      source: 'DF 23/2022 de Gipuzkoa, DA 1.ª (BOG 28/12/2022)',
+      source: [
+        LegalReference([Additional('1')], Norm(NormKind.df, '23/2022'),
+            bulletin: Bulletin(BulletinName.bog, date: '2022-12-28'))
+      ],
       coefficients: _basqueCoefficients2023,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2024,
-      source: 'DF 58/2023 de Gipuzkoa, DA 1.ª (BOG 29/12/2023)',
+      source: [
+        LegalReference([Additional('1')], Norm(NormKind.df, '58/2023'),
+            bulletin: Bulletin(BulletinName.bog, date: '2023-12-29'))
+      ],
       coefficients: _basqueCoefficients2024,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2025,
-      source: 'DF 61/2024 de Gipuzkoa, DA 1.ª (BOG 30/12/2024)',
+      source: [
+        LegalReference([Additional('1')], Norm(NormKind.df, '61/2024'),
+            bulletin: Bulletin(BulletinName.bog, date: '2024-12-30'))
+      ],
       coefficients: _basqueCoefficients2025,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2026,
-      source: 'DF 27/2025 de Gipuzkoa, DA 1.ª (BOG n.º 249, 30/12/2025)',
+      source: [
+        LegalReference([Additional('1')], Norm(NormKind.df, '27/2025'),
+            bulletin:
+                Bulletin(BulletinName.bog, number: '249', date: '2025-12-30'))
+      ],
       coefficients: _basqueCoefficients2026,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2027,
-      source: 'DF 27/2026 de Gipuzkoa, DA 1.ª (BOG n.º 249, 31/12/2026)',
+      source: [
+        LegalReference([Additional('1')], Norm(NormKind.df, '27/2026'),
+            bulletin:
+                Bulletin(BulletinName.bog, number: '249', date: '2026-12-31'))
+      ],
       coefficients: _basqueCoefficients2027,
     ),
   ],
@@ -521,21 +620,36 @@ const _gipuzkoa = TerritoryRules(
 
 const _alava = TerritoryRules(
   citations: TerritoryCitations(
-    repurchase: 'Art. 43 NF 33/2013',
-    incomeCarryforward: 'Art. 66 NF 33/2013',
-    gainsCarryforward: 'Art. 66 NF 33/2013',
+    repurchase: [
+      LegalReference([Article('43')], _nf33of2013)
+    ],
+    incomeCarryforward: [
+      LegalReference([Article('66')], _nf33of2013)
+    ],
+    gainsCarryforward: [
+      LegalReference([Article('66')], _nf33of2013)
+    ],
   ),
   savingsScales: [
     SavingsBaseTaxScale(
       year: 2025,
-      source:
-          'Art. 76 NF 33/2013 de Álava, redacción original (BOTHA n.º 140, 9/12/2013), vigente hasta 31-12-2025',
+      source: [
+        LegalReference([Article('76')], _nf33of2013,
+            wording: OriginalWording(),
+            to: '2025-12-31',
+            bulletin:
+                Bulletin(BulletinName.botha, number: '140', date: '2013-12-09'))
+      ],
       brackets: _basqueScaleUntil2025,
     ),
     SavingsBaseTaxScale(
       year: 2026,
-      source:
-          'Art. 76.1 NF 33/2013 de Álava, redacción NF 3/2025 (art. 11.Cuatro), efectos 1-1-2026',
+      source: [
+        LegalReference([Article('76.1')], _nf33of2013,
+            wording:
+                WordingBy(Norm(NormKind.nf, '3/2025'), article: '11.Cuatro'),
+            from: '2026-01-01')
+      ],
       brackets: _basqueScaleFrom2026,
     ),
   ],
@@ -546,7 +660,9 @@ const _alava = TerritoryRules(
       acquisitions: RepurchaseAcquisitions.all,
       from: null,
       to: null,
-      source: 'Art. 43.g NF 33/2013 de Álava',
+      source: [
+        LegalReference([Article('43.g')], _nf33of2013)
+      ],
     ),
     RepurchaseRule(
       assetClass: RepurchaseAssetClass.fungibleCrypto,
@@ -554,20 +670,26 @@ const _alava = TerritoryRules(
       acquisitions: RepurchaseAcquisitions.all,
       from: '2025-01-01',
       to: null,
-      source: 'Art. 43.i NF 33/2013, redacción de la NF 21/2025 de Álava',
+      source: [
+        LegalReference([Article('43.i')], _nf33of2013,
+            wording: WordingBy(Norm(NormKind.nf, '21/2025')))
+      ],
     ),
   ],
   swapValuation: [
-    SwapValuationRule(
-        source:
-            'Art. 47.1.i NF 33/2013 de Álava; Art. 47.1.p, efectos 1-1-2025'),
+    SwapValuationRule(source: [
+      LegalReference([Article('47.1.i')], _nf33of2013),
+      LegalReference([Article('47.1.p')], _nf33of2013, from: '2025-01-01')
+    ]),
   ],
   lossCarryforwardYears: 4,
   crossOffsetLimit: '0',
   dividendExemption: DividendExemptionRule(
     limit: '1500',
     excludesCollectiveInvestment: true,
-    source: 'Art. 9.24 NF 33/2013 de Álava',
+    source: [
+      LegalReference([Article('9.24')], _nf33of2013)
+    ],
   ),
   unlistedNotice: UnlistedNoticeRule(
     assetClass: RepurchaseAssetClass.fungibleCrypto,
@@ -576,37 +698,64 @@ const _alava = TerritoryRules(
   acquisitionCoefficients: [
     AcquisitionCoefficientTable(
       saleYear: 2021,
-      source: 'DF 1/2021 de Álava, art. 1 (BOTHA n.º 7, 20/1/2021)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '1/2021'),
+            bulletin:
+                Bulletin(BulletinName.botha, number: '7', date: '2021-01-20'))
+      ],
       coefficients: _basqueCoefficients2021,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2022,
-      source: 'DF 3/2022 de Álava, art. 1 (BOTHA n.º 8, 19/1/2022)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '3/2022'),
+            bulletin:
+                Bulletin(BulletinName.botha, number: '8', date: '2022-01-19'))
+      ],
       coefficients: _basqueCoefficients2022,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2023,
-      source: 'DF 1/2023 de Álava, art. 1 (BOTHA 2023)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '1/2023'),
+            bulletin:
+                Bulletin(BulletinName.botha, number: '10', date: '2023-01-25'))
+      ],
       coefficients: _basqueCoefficients2023,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2024,
-      source: 'DF 51/2023 de Álava, art. 1 (BOTHA n.º 150, 29/12/2023)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '51/2023'),
+            bulletin:
+                Bulletin(BulletinName.botha, number: '150', date: '2023-12-29'))
+      ],
       coefficients: _basqueCoefficients2024,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2025,
-      source: 'DF 27/2024 de Álava, art. 1 (BOTHA 30/12/2024)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '27/2024'),
+            bulletin: Bulletin(BulletinName.botha, date: '2024-12-30'))
+      ],
       coefficients: _basqueCoefficients2025,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2026,
-      source: 'DF 41/2025 de Álava, art. 1 (BOTHA n.º 146, 26/12/2025)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '41/2025'),
+            bulletin:
+                Bulletin(BulletinName.botha, number: '146', date: '2025-12-26'))
+      ],
       coefficients: _basqueCoefficients2026,
     ),
     AcquisitionCoefficientTable(
       saleYear: 2027,
-      source: 'DF 51/2026 de Álava, art. 1 (BOTHA n.º 151, 30/12/2026)',
+      source: [
+        LegalReference([Article('1')], Norm(NormKind.df, '51/2026'),
+            bulletin:
+                Bulletin(BulletinName.botha, number: '151', date: '2026-12-30'))
+      ],
       coefficients: _basqueCoefficients2027,
     ),
   ],
@@ -614,15 +763,23 @@ const _alava = TerritoryRules(
 
 const _navarra = TerritoryRules(
   citations: TerritoryCitations(
-    repurchase: 'Art. 39.6 DFLeg 4/2008',
-    incomeCarryforward: 'Art. 54.2 y 54.3 DFLeg 4/2008',
-    gainsCarryforward: 'Art. 54.2 y 54.3 DFLeg 4/2008',
+    repurchase: [
+      LegalReference([Article('39.6')], _dfLeg4of2008)
+    ],
+    incomeCarryforward: [
+      LegalReference([Article('54.2'), Article('54.3')], _dfLeg4of2008)
+    ],
+    gainsCarryforward: [
+      LegalReference([Article('54.2'), Article('54.3')], _dfLeg4of2008)
+    ],
   ),
   savingsScales: [
     SavingsBaseTaxScale(
       year: 2025,
-      source:
-          'Art. 60 TR LF IRPF de Navarra (DFLeg 4/2008), redacción de la LF 36/2022',
+      source: [
+        LegalReference([Article('60')], _dfLeg4of2008,
+            wording: WordingBy(Norm(NormKind.lf, '36/2022')))
+      ],
       brackets: [
         TaxBracket('0', '6000', '0.20'),
         TaxBracket('6000', '10000', '0.22'),
@@ -643,11 +800,15 @@ const _navarra = TerritoryRules(
       acquisitions: RepurchaseAcquisitions.all,
       from: null,
       to: null,
-      source: 'Art. 39.6.f DFLeg 4/2008 de Navarra',
+      source: [
+        LegalReference([Article('39.6.f')], _dfLeg4of2008)
+      ],
     ),
   ],
   swapValuation: [
-    SwapValuationRule(source: 'Art. 43.1.h DFLeg 4/2008 de Navarra'),
+    SwapValuationRule(source: [
+      LegalReference([Article('43.1.h')], _dfLeg4of2008)
+    ]),
   ],
   lossCarryforwardYears: 4,
   crossOffsetLimit: '0.25',
@@ -661,9 +822,15 @@ const _navarra = TerritoryRules(
 
 const _comun = TerritoryRules(
   citations: TerritoryCitations(
-    repurchase: 'art. 33.5 LIRPF',
-    incomeCarryforward: 'art. 49.1.a LIRPF',
-    gainsCarryforward: 'art. 49.1.b LIRPF',
+    repurchase: [
+      LegalReference([Article('33.5')], _ley35of2006)
+    ],
+    incomeCarryforward: [
+      LegalReference([Article('49.1.a')], _ley35of2006)
+    ],
+    gainsCarryforward: [
+      LegalReference([Article('49.1.b')], _ley35of2006)
+    ],
   ),
   // Arts. 66.1 (state) and 76 (regional) LIRPF add up to one scale, the same
   // in every autonomous community. Ley 7/2024 added the 30% bracket from 2025;
@@ -671,8 +838,11 @@ const _comun = TerritoryRules(
   savingsScales: [
     SavingsBaseTaxScale(
       year: 2025,
-      source: 'Arts. 66.1 y 76 Ley 35/2006 del IRPF, redacción de la Ley '
-          '7/2024, efectos 1-1-2025',
+      source: [
+        LegalReference([Article('66.1'), Article('76')], _ley35of2006,
+            wording: WordingBy(Norm(NormKind.ley, '7/2024')),
+            from: '2025-01-01')
+      ],
       brackets: [
         TaxBracket('0', '6000', '0.19'),
         TaxBracket('6000', '50000', '0.21'),
@@ -694,12 +864,17 @@ const _comun = TerritoryRules(
       acquisitions: RepurchaseAcquisitions.all,
       from: null,
       to: null,
-      source: 'Art. 33.5.f Ley 35/2006 del IRPF',
+      source: [
+        LegalReference([Article('33.5.f')], _ley35of2006)
+      ],
     ),
   ],
   // Art. 37.1.h LIRPF: a swap is valued at the greater of the two.
   swapValuation: [
-    SwapValuationRule(source: 'Art. 37.1.h Ley 35/2006 del IRPF; DGT V0999-18'),
+    SwapValuationRule(source: [
+      LegalReference([Article('37.1.h')], _ley35of2006),
+      LegalReference([], Norm(NormKind.dgt, 'V0999-18'))
+    ]),
   ],
   lossCarryforwardYears: 4,
   // Art. 49.1.a and b LIRPF: up to 25% of the other pool's positive balance.

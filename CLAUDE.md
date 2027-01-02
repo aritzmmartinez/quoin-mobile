@@ -39,6 +39,7 @@ flows: `docs/ARCHITECTURE.md`.
 - The QR scanner is `packages/qrscan`, a fork of qrscan 1.2.4 (MIT): its `LICENSE` and notice stay as they came, and `FORK.md` lists every change and the upstream version it starts from. Only `qr_scanner_view.dart` imports it; tests override `qrScannerProvider`.
 - The fork changes only the scanner's look (`ScanOverlayView`, `activity_second.xml`, its icons) and how labels and fonts reach it: every visible string comes from Flutter (`ScanLabels`), in the app's language, and nothing native is written in English. Camera, decoder and permissions stay upstream's.
 - Anything new that leaves the phone changes `docs/privacy.md` first (source of the privacy policy and Play's Data safety form).
+- A tax rule's citation is data in `quoin_core` (`Citation`), with no words and no territory; `citationText` writes it from the whole-sentence `citation*` templates in the ARBs. A new combination of fields needs its own template (it throws without one), and a new citation its text in every language in `citation_text_test.dart`.
 - One provider per link: data source → repository → use case → screen state.
 - Heavy computing (the portfolio's chart) runs through `backgroundProvider` (`Isolate.run`); widget tests override it to run inline, as an isolate's answer never arrives in fake time.
 - A repository's provider is typed abstract in presentation and bound in `app/dependencies.dart`.

@@ -25,28 +25,50 @@ Future<void> openRealized(WidgetTester tester) async {
 }
 
 void main() {
-  for (final (:locale, :analysis, :realized, :tab, :line, :settings) in [
-    (
-      locale: 'es',
-      analysis: 'Análisis',
-      realized: 'Ventas',
-      tab: 'Fiscal',
-      line:
-          'Calculado con las reglas de Bizkaia. Puedes cambiar tu residencia '
-          'fiscal en Ajustes.',
-      settings: 'Ajustes',
-    ),
-    (
-      locale: 'en',
-      analysis: 'Analysis',
-      realized: 'Sales',
-      tab: 'Tax',
-      line:
-          "Calculated with Bizkaia's rules. You can change your tax residence "
-          'in Settings.',
-      settings: 'Settings',
-    ),
-  ]) {
+  for (final (
+        :locale,
+        :analysis,
+        :realized,
+        :tab,
+        :line,
+        :settings,
+        :how,
+        :cited,
+      )
+      in [
+        (
+          locale: 'es',
+          analysis: 'Análisis',
+          realized: 'Ventas',
+          tab: 'Fiscal',
+          line:
+              'Calculado con las reglas de Bizkaia. Puedes cambiar tu residencia '
+              'fiscal en Ajustes.',
+          settings: 'Ajustes',
+          how: 'Cómo se calcula',
+          cited: [
+            'Art. 43 NF 13/2013',
+            'Arts. 47.1.i, 45.1 y 45.3 NF 13/2013; art. 47.1.p, redacción de la '
+                'NF 6/2025',
+          ],
+        ),
+        (
+          locale: 'en',
+          analysis: 'Analysis',
+          realized: 'Sales',
+          tab: 'Tax',
+          line:
+              "Calculated with Bizkaia's rules. You can change your tax residence "
+              'in Settings.',
+          settings: 'Settings',
+          how: 'How it is calculated',
+          cited: [
+            'Art. 43, NF 13/2013',
+            'Arts. 47.1.i, 45.1 and 45.3, NF 13/2013; art. 47.1.p, as amended by '
+                'NF 6/2025',
+          ],
+        ),
+      ]) {
     Future<void> openTax(WidgetTester tester, {required bool chosen}) async {
       final stores = await sampleStores();
       if (chosen) {
@@ -94,6 +116,18 @@ void main() {
       await openTax(tester, chosen: true);
       expect(find.text(tab), findsOneWidget);
       expect(find.text(line), findsNothing);
+    });
+
+    testWidgets('$locale: how it is worked out cites the norms in the '
+        "app's language", (tester) async {
+      await openTax(tester, chosen: true);
+      await tester.ensureVisible(find.text(how));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(how));
+      await tester.pumpAndSettle();
+      for (final citation in cited) {
+        expect(find.text(citation), findsOneWidget);
+      }
     });
   }
 
@@ -186,7 +220,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Art. 43 NF 13/2013'), findsOneWidget);
-    expect(find.text('Arts. 47.1.i y 47.1.p'), findsOneWidget);
+    expect(
+      find.text(
+        'Arts. 47.1.i, 45.1 y 45.3 NF 13/2013; art. 47.1.p, redacción de la NF 6/2025',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Art. 66.1.b NF 13/2013'), findsOneWidget);
     final detail = find.text('Los criterios en detalle');
     await tester.ensureVisible(detail);
@@ -198,7 +237,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Criterios propios de Quoin'), findsOneWidget);
-    expect(find.textContaining('(Arts. 47.1.i y 47.1.p)'), findsOneWidget);
+    expect(
+      find.textContaining(
+        '(Arts. 47.1.i, 45.1 y 45.3 NF 13/2013; art. 47.1.p, redacción de la NF 6/2025)',
+      ),
+      findsOneWidget,
+    );
     expect(
       find.textContaining('Escala aplicada: Art. 76 NF 13/2013'),
       findsOneWidget,

@@ -55,7 +55,6 @@ enum NativeLoadReason {
   const NativeLoadReason(this.label);
 
   factory NativeLoadReason.of(String message) {
-    // First: this message ends with the failed symbol lookup it fell back to.
     if (_noAsset.hasMatch(message)) return noAsset;
     if (_libraryNotFound.hasMatch(message)) return libraryNotFound;
     if (_mapFailed.hasMatch(message)) return mapFailed;
@@ -66,7 +65,6 @@ enum NativeLoadReason {
   final String label;
 }
 
-// The wording of the Dart VM, Flutter's engine and Android's linker.
 final _noAsset = RegExp(
   "No asset with id '|Native asset '[^']*' (?:is unavailable|has an empty "
   'mapping|has invalid mapping)',
@@ -75,7 +73,6 @@ final _libraryNotFound = RegExp('library "[^"]*" not found');
 final _mapFailed = RegExp("couldn't (?:map|reserve|zero fill) |mmap failed: ");
 final _symbolNotFound = RegExp('undefined symbol: |cannot locate symbol "');
 
-/// `play` or `other`, never the installer's package name.
 String installerLabel(String? store) =>
     store == 'com.android.vending' ? 'play' : 'other';
 

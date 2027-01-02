@@ -178,7 +178,13 @@ void main() {
     expect(find.text('Ingresos en especie'), findsOne);
     expect(rowWith('Recepciones', '1'), findsOne);
 
-    expect(find.textContaining('Art.'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(TaxYearPanel),
+        matching: find.textContaining('Art.'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('a year after the last scale says the earlier one applies', (
