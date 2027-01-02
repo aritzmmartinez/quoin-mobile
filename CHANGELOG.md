@@ -7,18 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2027-01-02
+
 ### Added
 
-- Sales made in 2027 use that year's updating coefficients in Bizkaia, Gipuzkoa and Álava: what you bought before 2027 costs more for tax, so its gain falls and a loss grows. They used to be computed with the cost not updated, with a notice.
+- The 2027 updating coefficients for Bizkaia, Gipuzkoa and Álava. In sales made in 2027, what you bought in earlier years now has its cost updated.
 
 ### Changed
 
-- The articles and norms cited in the tax view are written in the app's language: in English they used to appear in Spanish. Dates are written with the month in letters, and the territory is named only where the screen does not already say it.
-- «How it is calculated» cites every article behind the value of a crypto swap, with its norm.
-
-### Fixed
-
-- The decree with Álava's updating coefficients for 2023 sales is cited with the number and date of its bulletin.
+- The tax view cites each norm in the app's language. In English, the citations used to appear in Spanish.
 
 ## [0.3.1] - 2027-01-01
 
@@ -88,7 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Crypto prices from Kraken, once turned on.
 - Hide amounts, and lock the app.
 
-[Unreleased]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/aritzmmartinez/quoin-mobile/compare/v0.2.0...v0.2.1
