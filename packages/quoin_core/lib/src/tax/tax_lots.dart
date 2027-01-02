@@ -3,6 +3,7 @@ import '../decimal/dec.dart';
 import '../domain/ledger.dart';
 import '../domain/residence.dart';
 import '../money/money.dart';
+import 'citation.dart';
 import 'config.dart';
 import 'deferred_loss.dart';
 import 'fifo.dart';
@@ -28,7 +29,7 @@ final class WashSaleDetail {
   final WashSaleAssessment assessment;
   final List<WashSaleRecipientDetail> recipients;
 
-  String get source => assessment.rule.source;
+  Citation get source => assessment.rule.source;
   RepurchaseAssetClass get assetClass => assessment.rule.assetClass;
   int get windowMonths => assessment.rule.windowMonths;
 }
@@ -49,7 +50,7 @@ final class RealizedGainDetail {
   final Money nonComputable;
   final Money carriedOver;
   final WashSaleDetail? washSale;
-  final ({String source, WashSaleWindow window})? repurchaseWindow;
+  final ({Citation source, WashSaleWindow window})? repurchaseWindow;
   final UnlistedRepurchaseNotice? unlistedNotice;
 
   String get eventId => sale.trade.id;

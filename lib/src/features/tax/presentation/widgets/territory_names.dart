@@ -43,14 +43,6 @@ String taxHowRules(AppLocalizations l10n, Territory territory) =>
       Territory.comun => l10n.taxHowRulesComun,
     };
 
-String taxHowSwapSource(AppLocalizations l10n, Territory territory) =>
-    switch (territory) {
-      Territory.bizkaia || Territory.alava => l10n.taxHowSwapSource,
-      Territory.gipuzkoa => l10n.taxHowSwapSourceGipuzkoa,
-      Territory.navarra => l10n.taxHowSwapSourceNavarra,
-      Territory.comun => l10n.taxHowSwapSourceComun,
-    };
-
 /// Bizkaia, Gipuzkoa and Álava defer crypto losses; Navarra and común do
 /// not, and say so in the same paragraph.
 String taxHowWashBody(AppLocalizations l10n, Territory territory) =>
